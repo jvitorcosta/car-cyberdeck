@@ -36,6 +36,8 @@ extern const Palette NIGHT;
 // Active palette (DAY at boot). UI loop only: read at draw time, never cached.
 const Palette& pal();
 void setNight(bool night);
+// A palette of the caller's own becomes the active one (the Pokedeck's, util/pokedeck/nightlook).
+void setCustom(const Palette& p);
 bool isNightActive();
 
 // Pokémon HP-bar colours (fill + lighter 2 px shine line on top).

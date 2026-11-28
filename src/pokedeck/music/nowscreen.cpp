@@ -11,7 +11,6 @@
 #include "../../black/ui/pokeball.h"
 #include "../../black/ui/textdraw.h"
 #include "../../black/ui/theme.h"
-#include "../../black/ui/typebadge.h"
 #include "../../util/black/genre.h"
 #include "../../util/black/genrebadge.h"
 #include "../../util/black/glyphrun.h"
@@ -22,21 +21,21 @@
 #include "../../util/common/text.h"
 
 namespace pokeui {
-using ui::Tab;
 
 // ---- layout (480x272 landscape) ----
-static constexpr int W = 480;
-static constexpr int ART_BOX = 106;                                   // at 8,28
-static constexpr int INFO_X = 124, INFO_Y = 28, INFO_W = 348, INFO_H = 106;
-static constexpr int ARTIST_Y = 29, TITLE_Y = 55, TITLE_ONE_Y = 62, FROM_Y = 106;
-static constexpr int STAT_X = 8, STAT_Y = 138, STAT_W = 464, STAT_H = 74;
+static constexpr int W = 480, H = 272, STRIP_H = 24;
+static constexpr int ART_BOX_X = 8, ART_BOX_Y = 28, ART_BOX = ART_W + 6;
+static constexpr int INFO_X = 172, INFO_Y = 28, INFO_W = 300, INFO_H = 106;
+static constexpr int TEXT_X = INFO_X + 10, TEXT_W = INFO_W - 20;
+// The title: large on one row, else the middle size on two; then the artist, then genre + playlist.
+static constexpr int TITLE_Y = 31, TITLE_ONE_Y = 36, ARTIST_Y = 80, GENRE_Y = 110;
 // The walker (32 px) stands on the bar: its top, BAR_Y - 33, stays under the name row.
-static constexpr int BAR_X = 28, BAR_Y = 198, BAR_W = 432, BAR_H = 9;   // incl. "HP" tag
-static constexpr int FILL_X = BAR_X + ui::HP_TAG_W + 1, FILL_W = BAR_W - ui::HP_TAG_W - 2;
-static constexpr int EXP_Y = 208;
+static constexpr int BAR_X = 174, BAR_Y = 198, BAR_W = 298, BAR_H = 9, VOL_Y = 209;
+static constexpr int FILL_X = BAR_X + 2, FILL_W = BAR_W - 4;
 static constexpr int DLG_X = 6, DLG_Y = 214, DLG_W = 468, DLG_H = 56;
+static constexpr int NOTE = 2 * icons::SIZE, NOTE_X = DLG_X + 12, NOTE_BOB = 3;
 static constexpr int CD_CY = 12;
-static constexpr int NAME_Y = 141, TIME_RIGHT = 456, TIME_CLEAR_X = 316, ROW_H = 23;
+static constexpr int NAME_X = INFO_X + 2, NAME_Y = 139, TIME_RIGHT = 470, TIME_CLEAR_X = 318, ROW_H = 23;
 static constexpr int BADGE_W = 76, BADGE_H = 19;
 
 using lyricface::Face;
@@ -48,6 +47,12 @@ static int s_ballX = -1;
 static int s_ballFrame = 0;
 static char s_lastLyric[160] = "\x01";
 static bool s_lastNotes = true;
+static nightlook::Look s_look = nightlook::of(-1);
+
+void setLook(const nightlook::Look& look) {
+    s_look = look;
+    theme::setCustom(nightlook::palette(look));
+}
 
 // Japanese, Chinese and emoji beside each size: their 16 px cell would look tiny next to it.
 static constexpr int picturePx(Face f) { return f == BIG ? 32 : f == MID ? 24 : 16; }
@@ -103,34 +108,46 @@ static int textW(const char* text, Face face) {
     return glyphrun::width(items, decode(text, items, face, false));
 }
 
-void drawCdFrame(TFT_eSPI& t, int frame) { ui::drawCd(t, s_cdX, CD_CY, frame, theme::pal().top); }
+void drawCdFrame(TFT_eSPI& t, int frame) { ui::drawCd(t, s_cdX, CD_CY, frame, s_look.bg); }
+
+// One row of text in one colour, no shadow to speak of (the screen is black).
+static void row(TFT_eSPI& t, const char* text, int x, int y, int maxW, uint16_t col, Face face, bool upper = false) {
+    drawRows(t, text, x, y, y, maxW, 1, col, s_look.bg, face, upper);
+}
 
 void drawTopStrip(TFT_eSPI& t, const AppState& st) {
-    t.fillRect(0, 0, W, 24, theme::pal().top);
+    t.fillRect(0, 0, W, STRIP_H, s_look.bg);
+    t.drawFastHLine(0, STRIP_H, W, s_look.frame);
     const char* title = ui::topTitle(st.isPlaying);
-    drawRows(t, title, 8, 1, 1, 200, 1, theme::pal().topText, theme::pal().boxBorder, SMALL);
+    row(t, title, 8, 1, 200, s_look.text, SMALL);
     s_cdX = 8 + textW(title, SMALL) + 14;
     drawCdFrame(t, 0);
 
     const int right = W - 8;
     const char* device = st.deviceName[0] ? st.deviceName : "device";
     const int nameW = textW(device, SMALL) < 160 ? textW(device, SMALL) : 160;
-    drawRows(t, device, right - nameW, 1, 1, 160, 1, theme::pal().topText, theme::pal().boxBorder, SMALL);
+    row(t, device, right - nameW, 1, 160, s_look.mid, SMALL);
     const int devX = right - nameW - 6 - icons::SIZE;
-    ui::drawIcon(t, icons::forDevice(st.deviceType), devX, 6, theme::pal().topText, theme::pal().top);
+    ui::drawIcon(t, icons::forDevice(st.deviceType), devX, 6, s_look.mid, s_look.bg);
     const int repX = devX - 22, shufX = repX - 20;
-    ui::drawIcon(t, icons::Icon::Repeat, repX, 6, st.repeat ? theme::pal().topText : theme::pal().iconOff,
-                 theme::pal().top);
+    ui::drawIcon(t, icons::Icon::Repeat, repX, 6, st.repeat ? s_look.text : s_look.off, s_look.bg);
     if (st.repeat == 2) {   // repeat-one: tiny "1"
-        t.setTextColor(theme::HP_TAG_TEXT);
+        t.setTextColor(s_look.text);
         t.drawString("1", repX + icons::SIZE, 11, 1);
     }
-    ui::drawIcon(t, icons::Icon::Shuffle, shufX, 6, st.shuffle ? theme::pal().topText : theme::pal().iconOff,
-                 theme::pal().top);
+    ui::drawIcon(t, icons::Icon::Shuffle, shufX, 6, st.shuffle ? s_look.text : s_look.off, s_look.bg);
+}
+
+// The ball sits centred on the time's digits.
+static int ballY() {
+    const lyricface::Font& f = lyricface::font(MID);
+    const lyricface::Glyph& g = f.glyph['0' - f.first];
+    return NAME_Y + lyricface::ascent(MID) + g.yOffset + g.height / 2 - pokeball::SIZE / 2;
 }
 
 static void drawBall(TFT_eSPI& t) {
     if (s_ballX < 0) return;
+    const int top = ballY();
     for (int y = 0; y < pokeball::SIZE; ++y)
         for (int x = 0; x < pokeball::SIZE; ++x) {
             uint16_t c;
@@ -138,15 +155,30 @@ static void drawBall(TFT_eSPI& t) {
                 case pokeball::Px::Red:   c = theme::POKE_RED; break;
                 case pokeball::Px::White: c = TFT_WHITE; break;
                 case pokeball::Px::Dark:  c = theme::BALL_DARK; break;
-                default:                  c = theme::pal().boxFill; break;
+                default:                  c = s_look.bg; break;
             }
-            t.drawPixel(s_ballX + x, NAME_Y + 1 + y, c);   // into the frame: pushImage isn't virtual
+            t.drawPixel(s_ballX + x, top + y, c);   // into the frame: pushImage isn't virtual
         }
 }
 
 void drawPokeballFrame(TFT_eSPI& t, int frame) {
     s_ballFrame = frame;
     drawBall(t);
+}
+
+// What is left of the song, draining from the left; the volume as a thin line under it.
+static void drawBars(TFT_eSPI& t, float left, float volume) {
+    if (left < 0) left = 0;
+    if (left > 1) left = 1;
+    if (volume < 0) volume = 0;
+    if (volume > 1) volume = 1;
+    t.drawRect(BAR_X, BAR_Y, BAR_W, BAR_H, s_look.dim);
+    t.fillRect(FILL_X - 1, BAR_Y + 1, FILL_W + 2, BAR_H - 2, s_look.bg);
+    const int filled = static_cast<int>(static_cast<float>(FILL_W) * left);
+    t.fillRect(FILL_X + FILL_W - filled, BAR_Y + 2, filled, BAR_H - 4, s_look.text);
+    const int vol = static_cast<int>(static_cast<float>(BAR_W) * volume);
+    t.fillRect(BAR_X, VOL_Y, BAR_W, 2, s_look.bg);
+    t.fillRect(BAR_X, VOL_Y, vol, 2, s_look.off);
 }
 
 void drawProgressRegion(TFT_eSPI& t, const AppState& st) {
@@ -157,43 +189,45 @@ void drawProgressRegion(TFT_eSPI& t, const AppState& st) {
     snprintf(tbuf, sizeof tbuf, "%lu:%02lu/%lu:%02lu", static_cast<unsigned long>(rem / 60000),
              static_cast<unsigned long>((rem / 1000) % 60), static_cast<unsigned long>(tot / 60000),
              static_cast<unsigned long>((tot / 1000) % 60));
-    t.fillRect(TIME_CLEAR_X, NAME_Y, TIME_RIGHT + 2 - TIME_CLEAR_X, ROW_H + 1, theme::pal().boxFill);
+    t.fillRect(TIME_CLEAR_X, NAME_Y, TIME_RIGHT + 2 - TIME_CLEAR_X, ROW_H + 1, s_look.bg);
     const int w = textW(tbuf, MID);
-    drawRows(t, tbuf, TIME_RIGHT - w, NAME_Y, NAME_Y, w + 1, 1, theme::pal().text, theme::pal().textShadow, MID);
+    row(t, tbuf, TIME_RIGHT - w, NAME_Y, w + 1, s_look.mid, MID);
     s_ballX = TIME_RIGHT - w - 6 - pokeball::SIZE;
     if (s_ballX < TIME_CLEAR_X) s_ballX = -1;
     drawBall(t);
-    ui::hpBarBattle(t, BAR_X, BAR_Y, BAR_W, BAR_H, hpFrac);
-    ui::expBar(t, FILL_X, EXP_Y, FILL_W, static_cast<float>(st.volume) / 100.0f);
+    drawBars(t, hpFrac, static_cast<float>(st.volume) / 100.0f);
 }
 
-// Gen-3 summary-style badge: rounded box in the colour, darker border, white label.
-static void drawBadge(TFT_eSPI& t, int x, int y, const char* label, uint16_t c) {
-    const uint16_t edge = theme::darken(c);
-    t.fillRoundRect(x, y, BADGE_W, BADGE_H, 4, c);
-    t.drawRoundRect(x, y, BADGE_W, BADGE_H, 4, edge);
-    drawRows(t, label, x + BADGE_W / 2, y - 3, y - 3, BADGE_W - 4, 1, TFT_WHITE, edge, SMALL, false, true);
-}
-
-void drawArtistRow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
-    const int x0 = INFO_X + 12, tw = INFO_W - 36;
-    t.fillRect(x0, ARTIST_Y, tw, ROW_H + 3, theme::pal().boxFill);   // a 24 px picture and its shadow
-    int x = x0, maxW = tw;
+void drawGenreRow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
+    t.fillRect(TEXT_X, GENRE_Y - 3, TEXT_W, BADGE_H + 5, s_look.bg);
+    int x = TEXT_X, maxW = TEXT_W;
     if (genre != genre::NONE && genre < genrebadge::count()) {
-        const genrebadge::Badge& b = genrebadge::at(genre);
-        drawBadge(t, x, ARTIST_Y + 4, b.label, b.color);
+        t.drawRoundRect(x, GENRE_Y, BADGE_W, BADGE_H, 4, s_look.mid);
+        drawRows(t, genrebadge::at(genre).label, x + BADGE_W / 2, GENRE_Y - 3, GENRE_Y - 3, BADGE_W - 4, 1,
+                 s_look.mid, s_look.bg, SMALL, false, true);
         x += BADGE_W + 8;
         maxW -= BADGE_W + 8;
     }
-    drawRows(t, st.artist[0] ? st.artist : "Artist", x, ARTIST_Y, ARTIST_Y, maxW, 1, theme::pal().text,
-             theme::pal().textShadow, MID);
+    row(t, st.context[0] ? st.context : "Playlist", x, GENRE_Y - 3, maxW, s_look.dim, SMALL);
 }
 
-static void drawNotes(TFT_eSPI& t) {
-    const int y = DLG_Y + (DLG_H - icons::SIZE) / 2;
-    ui::drawIcon(t, icons::Icon::Note, DLG_X + 10, y, theme::pal().note, theme::pal().dlgFill);
-    ui::drawIcon(t, icons::Icon::Note, DLG_X + DLG_W - 10 - icons::SIZE, y, theme::pal().note,
-                 theme::pal().dlgFill);
+// The two notes at the ends of the verse's box, twice the icon's size. frame < 0: at rest; else
+// they bob in opposite directions. Only their own columns are repainted, never the verse.
+static void drawNotes(TFT_eSPI& t, int frame) {
+    const int y = DLG_Y + (DLG_H - NOTE) / 2;
+    const int bob = frame < 0 ? 0 : (frame & 1) ? NOTE_BOB : -NOTE_BOB;
+    const int xs[2] = {NOTE_X, DLG_X + DLG_W - 12 - NOTE};
+    for (int side = 0; side < 2; ++side) {
+        t.fillRect(xs[side], y - NOTE_BOB, NOTE, NOTE + 2 * NOTE_BOB, s_look.bg);
+        const int top = y + (side ? -bob : bob);
+        for (int py = 0; py < icons::SIZE; ++py)
+            for (int px = 0; px < icons::SIZE; ++px)
+                if (icons::pixel(icons::Icon::Note, px, py)) t.fillRect(xs[side] + 2 * px, top + 2 * py, 2, 2, s_look.text);
+    }
+}
+
+void drawNoteFrame(TFT_eSPI& t, int frame) {
+    if (s_lastNotes && s_lastLyric[0] && s_lastLyric[0] != '\x01') drawNotes(t, frame);   // plain lyrics have none
 }
 
 static void paintLyric(TFT_eSPI& t, bool notes);
@@ -209,16 +243,16 @@ bool drawLyricArea(TFT_eSPI& t, const char* text, bool notes) {
 
 // One verse: large on one row when it fits, else the middle size on two.
 static void paintLyric(TFT_eSPI& t, bool notes) {
-    ui::dialogueBox(t, DLG_X, DLG_Y, DLG_W, DLG_H);   // the whole box: descenders reach its frame
+    t.fillRect(DLG_X, DLG_Y, DLG_W, DLG_H, s_look.bg);   // the whole box: descenders reach its frame
+    t.drawRect(DLG_X, DLG_Y, DLG_W, DLG_H, s_look.frame);
     if (!s_lastLyric[0]) return;
-    if (notes) drawNotes(t);
-    const int maxW = DLG_W - 2 * 30, cx = DLG_X + DLG_W / 2;
+    if (notes) drawNotes(t, -1);
+    const int maxW = DLG_W - 2 * (12 + NOTE + 4), cx = DLG_X + DLG_W / 2;
     const bool one = fitsRow(s_lastLyric, maxW, BIG);
     const Face face = one ? BIG : MID;
     const int oneY = one ? DLG_Y + (DLG_H - lyricface::lineHeight(BIG)) / 2
                          : DLG_Y + (DLG_H - lyricface::lineHeight(MID)) / 2;
-    drawRows(t, s_lastLyric, cx, DLG_Y + 3, oneY, maxW, one ? 1 : 2, theme::pal().text, theme::pal().dlgShadow,
-             face, false, true);
+    drawRows(t, s_lastLyric, cx, DLG_Y + 3, oneY, maxW, one ? 1 : 2, s_look.text, s_look.bg, face, false, true);
 }
 
 // The walker's last rect on screen (walkrect); a fresh screen has none.
@@ -248,7 +282,7 @@ void drawWalker(const AppState& st, uint32_t animMs, int step) {
     const int cx = interp::walkX(frac, FILL_X, FILL_W, w);   // drained / remaining boundary
     const int x0 = cx - w / 2, y0 = BAR_Y - h - bob;          // feet on the bar's top
     const walkrect::Plan p = walkrect::plan(s_walk, {x0, BAR_Y - h - 1, w, h + 1}, SLACK);
-    const uint16_t fill = theme::pal().boxFill;
+    const uint16_t fill = s_look.bg;
     if (p.clearPrev) canvas::screen().fillRect(s_walk.x, s_walk.y, s_walk.w, s_walk.h, fill);
     const walkrect::Rect& r = p.push;
     const uint16_t fillBE = theme::be(fill);
@@ -266,42 +300,31 @@ void drawWalker(const AppState& st, uint32_t animMs, int step) {
 
 void drawNow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
     s_walk = {0, 0, 0, 0};
-    ui::background(t);
+    t.fillRect(0, 0, W, H, s_look.bg);
     drawTopStrip(t, st);
 
-    ui::battleBox(t, 8, INFO_Y, ART_BOX, ART_BOX, Tab::None);
-    t.fillRect(ART_X, ART_Y, ART_W, ART_H, theme::pal().sky);
-
-    ui::battleBox(t, INFO_X, INFO_Y, INFO_W, INFO_H, Tab::Right);
-    const int tw = INFO_W - 36, tx = INFO_X + 12;
-    drawArtistRow(t, st, genre);
+    t.drawRect(ART_BOX_X, ART_BOX_Y, ART_BOX, ART_BOX, s_look.frame);   // the cover goes inside
+    t.drawRect(INFO_X, INFO_Y, INFO_W, INFO_H, s_look.frame);
     const char* name = st.trackName[0] ? st.trackName : "Track title";
-    const bool one = fitsRow(name, tw, BIG, true);
-    drawRows(t, name, tx, TITLE_Y, one ? TITLE_ONE_Y : TITLE_Y + ROW_H / 2, tw, one ? 1 : 2, theme::pal().text,
-             theme::pal().textShadow, one ? BIG : MID, true);
-    char from[96];
-    snprintf(from, sizeof from, "From: %s", st.context[0] ? st.context : "Playlist");
-    drawRows(t, from, tx, FROM_Y, FROM_Y, tw, 1, theme::pal().text, theme::pal().textShadow, MID);
+    const bool one = fitsRow(name, TEXT_W, BIG, true);
+    drawRows(t, name, TEXT_X, TITLE_Y, one ? TITLE_ONE_Y : TITLE_Y + ROW_H / 2, TEXT_W, one ? 1 : 2, s_look.text,
+             s_look.bg, one ? BIG : MID, true);
+    row(t, st.artist[0] ? st.artist : "Artist", TEXT_X, ARTIST_Y, TEXT_W, s_look.mid, MID);
+    drawGenreRow(t, st, genre);
 
-    ui::battleBox(t, STAT_X, STAT_Y, STAT_W, STAT_H, Tab::Left);
-    int x = 28;
-    char lbl[12];
-    if (typebadge::label(st.pokeType, lbl, sizeof lbl)) {
-        drawBadge(t, x, NAME_Y + 2, lbl, theme::typeColor(st.pokeType));
-        x += BADGE_W + 8;
-    }
     const char* poke = st.pokeName[0] ? st.pokeName : "Pokemon";
-    drawRows(t, poke, x, NAME_Y, NAME_Y, 170, 1, theme::pal().text, theme::pal().textShadow, MID, true);
-    x += (textW(poke, MID) < 170 ? textW(poke, MID) : 170) + 10;
+    const int nameMax = TIME_CLEAR_X - NAME_X - 6;
+    row(t, poke, NAME_X, NAME_Y, nameMax, s_look.mid, MID, true);
     if (st.pokedexNum > 0) {
         char no[16];
         snprintf(no, sizeof no, "No.%04d", st.pokedexNum);
-        if (x + textW(no, SMALL) < TIME_CLEAR_X)
-            drawRows(t, no, x, NAME_Y + 3, NAME_Y + 3, 90, 1, theme::pal().text, theme::pal().textShadow, SMALL);
+        const int x = NAME_X + (textW(poke, MID) < nameMax ? textW(poke, MID) : nameMax) + 8;
+        if (x + textW(no, SMALL) < TIME_CLEAR_X) row(t, no, x, NAME_Y + 3, 90, s_look.dim, SMALL);
     }
     drawProgressRegion(t, st);
 
-    ui::dialogueBox(t, DLG_X, DLG_Y, DLG_W, DLG_H);
+    s_lastLyric[0] = '\0';
+    paintLyric(t, false);      // the empty box
     s_lastLyric[0] = '\x01';   // the box is fresh: the next line is drawn
     s_lastLyric[1] = '\0';
 }

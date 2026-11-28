@@ -400,16 +400,19 @@ on native USB, and both take the same update password.
 **The music screen** (`pokedeck/music`): the black deck's screen code draws with TFT_eSPI, which
 doesn't drive this panel, so it draws into a 480x272 sprite in PSRAM (`pokedeck/board/canvas`) that
 `panel::push` sends to Arduino_GFX (the two libraries' headers can't be included together). The
-now-playing screen is copied from `black/ui` and laid out for this size (`nowscreen`, `battle`,
-`icons`; `pushImage` isn't virtual, so they draw pixels); colours, badges and the glyph handling are the
-black deck's modules; the text is the karaoke's VT323 at three sizes (`util/black/lyricface`). `nettask` (copied: no camera marks or gauges; it also starts this
+now-playing screen grew from `black/ui` and draws its own boxes (`nowscreen`; `icons`, and `battle`
+for the text shadow; `pushImage` isn't virtual, so they draw pixels); the glyph handling is the black
+deck's; the text is the karaoke's VT323 at three sizes (`util/black/lyricface`). It has one look, day
+and night (`util/pokedeck/nightlook`): black, thin frames, text in the car's inside light's colour,
+the yellow deck's night palettes (`util/common/termpal`); `music/light` takes the colour from
+`/link?light=N` and keeps the last lit one in NVS. Only the backlight follows the clock. `nettask` (copied: no camera marks or gauges; it also starts this
 deck's mDNS and update listener) runs the black deck's Spotify, lyrics, genre, walker and cover code
-on core 0 (`art` copied for a 98x98 cover); `screen` is the black deck's loop cut to the battle
+on core 0 (`art` copied for a 150x150 cover); `screen` is the black deck's loop cut to the music
 screen, which also says why when there is no song. The frame goes to the panel in bands through one
 internal DMA buffer.
 
 **The other devices** (`pokedeck/net/remote`, copied and cut): the yellow deck's `/link` (this deck
-has no GPS: `gps=0`) and `/music` with the UDP palettes, and the watch's playlists. The Pokédeck
+has no GPS: `gps=0`; `light=N` colours the screen) and `/music` with the UDP palettes, and the watch's playlists. The Pokédeck
 answers at the black deck's address and name (172.20.10.10, `cardeck.local`), so neither changes;
 its updates listen on port 3233 so neither deck's firmware lands on the other; run only one of the two. Karaoke and the phone page aren't ported.
 

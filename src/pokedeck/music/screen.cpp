@@ -4,11 +4,11 @@
 #include <cstring>
 #include "app_state.h"
 #include "art.h"
+#include "light.h"
 #include "nowscreen.h"
 #include "../board/canvas.h"
 #include "../../black/core/shared.h"
 #include "../../black/ui/lyricmsg.h"
-#include "../../black/ui/theme.h"
 #include "../../common/net/clock.h"
 #include "../../common/net/wifi.h"
 #include "../../common/ui/backlight.h"
@@ -22,7 +22,7 @@
 namespace screen {
 namespace {
 constexpr uint32_t CD_FRAME_MS = 160;     // spinning CD + Poke Ball, ~6 fps
-constexpr uint32_t PROGRESS_MS = 250;     // time, HP/EXP bars, dialogue box
+constexpr uint32_t PROGRESS_MS = 250;     // time, bars, verse box
 constexpr uint32_t WALK_FRAME_MS = 120;   // walker ~8 fps
 constexpr uint32_t MODE_CHECK_MS = 10000; // day/night check (18:00-06:00 local time)
 
@@ -56,17 +56,28 @@ void drawDialogue(TFT_eSPI& t, const AppState& view, uint32_t gen) {
     if (pokeui::drawLyricArea(t, out.text, out.notes)) s_dirty = true;
 }
 
-bool updateDayNight(uint32_t now) {
+// The backlight dims at night; the colours don't change with the clock.
+void updateBacklight(uint32_t now) {
     static uint32_t lastCheck = 0;
-    static bool first = true;
-    if (!first && now - lastCheck < MODE_CHECK_MS) return false;
+    static bool first = true, dimmed = false;
+    if (!first && now - lastCheck < MODE_CHECK_MS) return;
     first = false;
     lastCheck = now;
     int m = 0;
     const bool night = netclock::minuteOfDay(&m) && daynight::isNight(m);
-    if (night == theme::isNightActive()) return false;
-    theme::setNight(night);
+    if (night == dimmed) return;
+    dimmed = night;
     backlight::set(night);
+}
+
+// The car light's colour, as the yellow deck sends it (music/light). True when the screen has to be
+// drawn again in it.
+bool updateLook() {
+    static int shown = -2;   // none yet
+    const int swatch = lightfollow::swatch();
+    if (swatch == shown) return false;
+    shown = swatch;
+    pokeui::setLook(nightlook::of(swatch));
     return true;
 }
 
@@ -129,7 +140,8 @@ void tick() {
         mode = 1;
     else if (idleNow) mode = 2;
     static int lastMode = -1;
-    if (updateDayNight(now)) s_whole = true;
+    updateBacklight(now);
+    if (updateLook()) s_whole = true;
     if (mode != lastMode) s_whole = true;
 
     static uint32_t shownGen = 0;
@@ -165,7 +177,7 @@ void tick() {
         uint8_t g;
         if (shared::takeGenre(shownGen, &g)) {
             shownGenre = g;
-            pokeui::drawArtistRow(t, view, g);
+            pokeui::drawGenreRow(t, view, g);
             s_dirty = true;
         }
         static char topSig[96] = "";
@@ -178,11 +190,12 @@ void tick() {
             s_dirty = true;
         }
         static uint32_t lastDraw = 0, lastWalk = 0, lastCd = 0;
-        static int cdFrame = 0, ballFrame = 0;
+        static int cdFrame = 0, ballFrame = 0, noteFrame = 0;
         if (st.isPlaying && now - lastCd >= CD_FRAME_MS) {
             lastCd = now;
             pokeui::drawCdFrame(t, cdFrame = (cdFrame + 1) & 3);
             pokeui::drawPokeballFrame(t, ballFrame = (ballFrame + 1) % 8);
+            if ((cdFrame & 1) == 0) pokeui::drawNoteFrame(t, ++noteFrame & 1);   // half the CD's pace
             s_dirty = true;
         }
         if (now - lastDraw >= PROGRESS_MS) {
