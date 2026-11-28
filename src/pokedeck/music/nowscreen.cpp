@@ -186,7 +186,12 @@ void drawProgressRegion(TFT_eSPI& t, const AppState& st) {
              static_cast<unsigned long>((rem / 1000) % 60), static_cast<unsigned long>(tot / 60000),
              static_cast<unsigned long>((tot / 1000) % 60));
     t.fillRect(TIME_CLEAR_X, NAME_Y, TIME_RIGHT + 2 - TIME_CLEAR_X, ROW_H + 1, s_look.bg);
-    const int w = textW(tbuf, MID);
+    int w = textW(tbuf, MID);
+    if (w + 6 + pokeball::SIZE > TIME_RIGHT - TIME_CLEAR_X) {   // 10 minutes and more: only what is left
+        snprintf(tbuf, sizeof tbuf, "-%lu:%02lu", static_cast<unsigned long>(rem / 60000),
+                 static_cast<unsigned long>((rem / 1000) % 60));
+        w = textW(tbuf, MID);
+    }
     row(t, tbuf, TIME_RIGHT - w, NAME_Y, w + 1, s_look.mid, MID);
     s_ballX = TIME_RIGHT - w - 6 - pokeball::SIZE;
     if (s_ballX < TIME_CLEAR_X) s_ballX = -1;
