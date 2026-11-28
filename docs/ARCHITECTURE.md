@@ -393,7 +393,7 @@ env `pokedeck`, `src/pokedeck/`. It is to take the music over from the black dec
 boot opening and the base: the shared WiFi (`net/wifi`; 172.20.10.10 on the hotspot, `cardeck.local` elsewhere),
 updates over WiFi with the boot guard and rollback (`net/ota`, `pokedeck_ota`), the task watchdog,
 the crash log and a status screen (name, version, network, updates). The picture is
-`pokedeck/board` (Arduino_GFX 1.4.9, its IPS flag off); `loop()` on core 1 draws, the `net` task
+`pokedeck/board` (Arduino_GFX 1.4.9, its IPS flag on); `loop()` on core 1 draws, the `net` task
 on core 0 owns the network. USB the first time, never on the black deck's port: both are S3 boards
 on native USB, and both take the same update password.
 

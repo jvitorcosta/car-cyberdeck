@@ -6,6 +6,7 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 ## [Unreleased]
 
 ### Pokédeck
+- **Fixed:** the screen showed every colour inverted (the panel's IPS flag is on now).
 - **Changed:** one type scale on the music screen (VT323): the song and the verse large, the artist, playlist,
   Pokémon and time one step down; a long verse takes two rows instead of shrinking.
 - **Added:** the yellow deck's link and music mode and the watch's playlists reach the Pokédeck, which
