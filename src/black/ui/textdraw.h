@@ -22,10 +22,10 @@ int drawRunScaled(TFT_eSPI& t, const glyphrun::Item* it, size_t n, int x, int y,
                   uint16_t shadow, uint8_t datum, int scale);
 // A decoded run in one of the karaoke's faces (util/black/lyricface), its items' widths from
 // faceWidth, y the row's top; no shadow (the view is dark and flat). An accented letter draws as the
-// face's own Latin-1 letter (txt::latin1), else its base. CJK and emoji draw at their 16 px, centred
-// on the row. Returns the width.
+// face's own Latin-1 letter (txt::latin1), else its base. CJK and emoji draw `picture` px tall (their
+// own 16 by default; the items' widths must match), centred on the row. Returns the width.
 int drawRunFace(TFT_eSPI& t, const glyphrun::Item* it, size_t n, int x, int y, uint16_t fg,
-                lyricface::Face f);
+                lyricface::Face f, int picture = 16);
 // glyphrun's AsciiWidthFn for a face: ctx is the Face, as faceCtx gives it. An accented letter takes
 // its base's width (the face's accented letters are as wide).
 int faceWidth(char c, void* ctx);

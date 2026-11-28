@@ -19,8 +19,9 @@ void begin() {
 namespace panel {
 Arduino_GFX& gfx() {
     static Arduino_ESP32QSPI bus(45 /* cs */, 47 /* sck */, 21, 48, 40, 39 /* d0-d3 */);
-    // "IPS" off: on (the pin file's value) shows every colour inverted on this panel.
-    static Arduino_NV3041A g(&bus, GFX_NOT_DEFINED, 0, false);
+    // "IPS" on, as the vendor's pin file: off showed the music screen with every colour inverted
+    // (a photo of the board, 2026-11-28).
+    static Arduino_NV3041A g(&bus, GFX_NOT_DEFINED, 0, true);
     return g;
 }
 bool begin() { return gfx().begin(32000000); }
