@@ -127,9 +127,9 @@ int drawRunFace(TFT_eSPI& t, const glyphrun::Item* it, size_t n, int x, int y, u
     for (size_t i = 0; i < n; ++i) {
         const glyphrun::Item& g = it[i];
         if (g.kind == glyphrun::Kind::Wide) {
-            drawWide(t, g.cp, px, pictureTop - CJK_DY, fg, picture);
+            drawWide(t, g.cp, px, pictureTop - CJK_DY * picture / 16, fg, picture);
         } else if (g.kind == glyphrun::Kind::Emoji) {
-            drawEmoji(t, g.cp, px, pictureTop - CJK_DY, picture);
+            drawEmoji(t, g.cp, px, pictureTop - CJK_DY * picture / 16, picture);
         } else {
             const uint8_t whole = txt::latin1(g.ch, g.mark);
             // bg == fg: drawn transparent, over whatever is there (the sweep repaints in place)

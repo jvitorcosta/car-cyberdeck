@@ -177,7 +177,7 @@ static void drawBadge(TFT_eSPI& t, int x, int y, const char* label, uint16_t c) 
 
 void drawArtistRow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
     const int x0 = INFO_X + 12, tw = INFO_W - 36;
-    t.fillRect(x0, ARTIST_Y, tw, ROW_H + 1, theme::pal().boxFill);
+    t.fillRect(x0, ARTIST_Y, tw, ROW_H + 3, theme::pal().boxFill);   // a 24 px picture and its shadow
     int x = x0, maxW = tw;
     if (genre != genre::NONE && genre < genrebadge::count()) {
         const genrebadge::Badge& b = genrebadge::at(genre);
