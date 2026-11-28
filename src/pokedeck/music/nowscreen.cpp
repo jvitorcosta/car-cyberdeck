@@ -49,17 +49,24 @@ static int s_ballFrame = 0;
 static char s_lastLyric[160] = "\x01";
 static bool s_lastNotes = true;
 
+// Japanese, Chinese and emoji beside each size: their 16 px cell would look tiny next to it.
+static constexpr int picturePx(Face f) { return f == BIG ? 32 : f == MID ? 24 : 16; }
+template <int PX> static int wideAt(uint32_t cp, void* ctx) { return ui::wideWidth(cp, ctx) * PX / 16; }
+template <int PX> static int emojiAt(uint32_t key, void* ctx) { return ui::emojiWidth(key, ctx) * PX / 16; }
+
 // UTF-8 as drawable items in `face`; room for an ellipsis past the end.
 static size_t decode(const char* text, glyphrun::Item* items, Face face, bool upper) {
-    return glyphrun::decode(text ? text : "", items, MAX_ITEMS, ui::faceWidth, ui::wideWidth, ui::faceCtx(face),
-                            upper, ui::emojiWidth, ui::emojiSeq);
+    const int px = picturePx(face);
+    return glyphrun::decode(text ? text : "", items, MAX_ITEMS, ui::faceWidth,
+                            px == 32 ? wideAt<32> : px == 24 ? wideAt<24> : wideAt<16>, ui::faceCtx(face), upper,
+                            px == 32 ? emojiAt<32> : px == 24 ? emojiAt<24> : emojiAt<16>, ui::emojiSeq);
 }
 
 // A run in `face` with the screen's 1 px shadow; y is the row's top. Returns the width.
 static int drawFaceRun(TFT_eSPI& t, const glyphrun::Item* it, size_t n, int x, int y, uint16_t fg,
                        uint16_t shadow, Face face) {
-    ui::drawRunFace(t, it, n, x + 1, y + 1, shadow, face);
-    return ui::drawRunFace(t, it, n, x, y, fg, face);
+    ui::drawRunFace(t, it, n, x + 1, y + 1, shadow, face, picturePx(face));
+    return ui::drawRunFace(t, it, n, x, y, fg, face, picturePx(face));
 }
 
 // Up to two rows of `text` in `face`, "..." past them, from x (or centred on x). A single row is

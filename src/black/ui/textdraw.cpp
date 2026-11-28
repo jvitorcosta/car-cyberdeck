@@ -35,27 +35,30 @@ static void drawMark(TFT_eSPI& t, txt::Mark m, char base, int cx, int top, uint1
     }
 }
 
-static void drawWide(TFT_eSPI& t, uint32_t cp, int x, int top, uint16_t col, int s) {
+// px: the height the 16-row cell is drawn at (16, 24 or 32).
+static void drawWide(TFT_eSPI& t, uint32_t cp, int x, int top, uint16_t col, int px) {
     int w = 0;
     const uint8_t* g = cjk().glyph(cp, &w);
     if (!g) return;
     int bpr = w / 8;                                     // bytes per row
+    const auto at = [px](int v) { return v * px / 16; };
     for (int r = 0; r < 16; ++r)
         for (int c = 0; c < w; ++c)
             if ((g[r * bpr + c / 8] >> (7 - (c & 7))) & 1)
-                t.fillRect(x + c * s, top + (CJK_DY + r) * s, s, s, col);
+                t.fillRect(x + at(c), top + at(CJK_DY + r), at(c + 1) - at(c), at(CJK_DY + r + 1) - at(CJK_DY + r), col);
 }
 
 // Each row as runs of one palette colour; index 0 (transparent) is skipped.
-static void drawEmoji(TFT_eSPI& t, uint32_t key, int x, int top, int s) {
+static void drawEmoji(TFT_eSPI& t, uint32_t key, int x, int top, int px) {
     const uint8_t* g = emoji().glyph(key);
     if (!g) return;
     constexpr int N = emojifont::SIZE;
+    const auto at = [px](int v) { return v * px / N; };
     for (int r = 0; r < N; ++r)
         for (int c = 0; c < N;) {
             int idx = emojifont::pixelAt(g, c, r), c0 = c;
             while (c < N && emojifont::pixelAt(g, c, r) == idx) ++c;
-            if (idx) t.fillRect(x + c0 * s, top + (CJK_DY + r) * s, (c - c0) * s, s,
+            if (idx) t.fillRect(x + at(c0), top + at(CJK_DY + r), at(c) - at(c0), at(CJK_DY + r + 1) - at(CJK_DY + r),
                                 emojifont::paletteAt(g, idx));
         }
 }
@@ -82,10 +85,10 @@ int drawRunScaled(TFT_eSPI& t, const glyphrun::Item* it, size_t n, int x, int y,
     for (size_t i = 0; i < n; ++i) {
         const glyphrun::Item& g = it[i];
         if (g.kind == glyphrun::Kind::Wide) {
-            drawWide(t, g.cp, px + s, top + s, shadow, s);   // shadow first, like shadowText
-            drawWide(t, g.cp, px, top, fg, s);
+            drawWide(t, g.cp, px + s, top + s, shadow, 16 * s);   // shadow first, like shadowText
+            drawWide(t, g.cp, px, top, fg, 16 * s);
         } else if (g.kind == glyphrun::Kind::Emoji) {
-            drawEmoji(t, g.cp, px, top, s);                  // no shadow: it would outline it
+            drawEmoji(t, g.cp, px, top, 16 * s);             // no shadow: it would outline it
         } else {
             one[0] = g.ch;
             if (s == 1) {
@@ -116,17 +119,17 @@ int faceWidth(char c, void* ctx) {
 }
 
 int drawRunFace(TFT_eSPI& t, const glyphrun::Item* it, size_t n, int x, int y, uint16_t fg,
-                lyricface::Face f) {
+                lyricface::Face f, int picture) {
     t.setFreeFont(reinterpret_cast<const GFXfont*>(&lyricface::font(f)));
     const int base = y + lyricface::ascent(f);
-    const int pictureTop = y + (lyricface::lineHeight(f) - 16) / 2;
+    const int pictureTop = y + (lyricface::lineHeight(f) - picture) / 2;
     int px = x;
     for (size_t i = 0; i < n; ++i) {
         const glyphrun::Item& g = it[i];
         if (g.kind == glyphrun::Kind::Wide) {
-            drawWide(t, g.cp, px, pictureTop - CJK_DY, fg, 1);
+            drawWide(t, g.cp, px, pictureTop - CJK_DY, fg, picture);
         } else if (g.kind == glyphrun::Kind::Emoji) {
-            drawEmoji(t, g.cp, px, pictureTop - CJK_DY, 1);
+            drawEmoji(t, g.cp, px, pictureTop - CJK_DY, picture);
         } else {
             const uint8_t whole = txt::latin1(g.ch, g.mark);
             // bg == fg: drawn transparent, over whatever is there (the sweep repaints in place)

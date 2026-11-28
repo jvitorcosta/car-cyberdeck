@@ -458,7 +458,7 @@ goes straight to the status screen.
   through blips (`deckaddr`). Online means connected with an address; "connected
   without an address" reconnects on the second check in a row (`netup`).
 - **Firmware updates** (`net/ota`, `util/otaview`, `util/bootguard`) — ArduinoOTA on port 3232 on
-  the black deck and the OBD deck (the yellow deck takes USB only, `NO_WIFI_UPDATES`, and keeps
+  the black deck and the OBD deck, 3233 on the Pokédeck (the yellow deck takes USB only, `NO_WIFI_UPDATES`, and keeps
   the boot guard), password `OTA_PASSWORD` (off without one), its own task. The upload writes the other
   app slot and switches only once its SHA-256 checks out. The bootloader holds new firmware
   pending (IDF app rollback) until it has run a minute online with its listener up
