@@ -31,11 +31,11 @@ static constexpr int TEXT_X = INFO_X + 10, TEXT_W = INFO_W - 20;
 static constexpr int TITLE_Y = 31, TITLE_ONE_Y = 36, ARTIST_Y = 80, GENRE_Y = 110;
 // The walker (32 px) stands on the bar: its top, BAR_Y - 33, stays under the name row.
 static constexpr int BAR_X = 174, BAR_Y = 198, BAR_W = 298, BAR_H = 9, VOL_Y = 209;
-static constexpr int FILL_X = BAR_X + 2, FILL_W = BAR_W - 4;
+static constexpr int FILL_X = BAR_X + ui::HP_TAG_W + 1, FILL_W = BAR_W - ui::HP_TAG_W - 2;   // past the "HP" tag
 static constexpr int DLG_X = 6, DLG_Y = 214, DLG_W = 468, DLG_H = 56;
 static constexpr int NOTE = 2 * icons::SIZE, NOTE_X = DLG_X + 12, NOTE_BOB = 3;
 static constexpr int CD_CY = 12;
-static constexpr int NAME_X = INFO_X + 2, NAME_Y = 139, TIME_RIGHT = 470, TIME_CLEAR_X = 318, ROW_H = 23;
+static constexpr int NAME_X = INFO_X + 2, NAME_Y = 139, TIME_RIGHT = 470, TIME_CLEAR_X = 346, ROW_H = 23;
 static constexpr int BADGE_W = 76, BADGE_H = 19;
 
 using lyricface::Face;
@@ -166,16 +166,12 @@ void drawPokeballFrame(TFT_eSPI& t, int frame) {
     drawBall(t);
 }
 
-// What is left of the song, draining from the left; the volume as a thin line under it.
+// What is left of the song as the Pokemon HP bar (green, yellow, red); the volume as a thin line
+// under it.
 static void drawBars(TFT_eSPI& t, float left, float volume) {
-    if (left < 0) left = 0;
-    if (left > 1) left = 1;
     if (volume < 0) volume = 0;
     if (volume > 1) volume = 1;
-    t.drawRect(BAR_X, BAR_Y, BAR_W, BAR_H, s_look.dim);
-    t.fillRect(FILL_X - 1, BAR_Y + 1, FILL_W + 2, BAR_H - 2, s_look.bg);
-    const int filled = static_cast<int>(static_cast<float>(FILL_W) * left);
-    t.fillRect(FILL_X + FILL_W - filled, BAR_Y + 2, filled, BAR_H - 4, s_look.text);
+    ui::hpBarBattle(t, BAR_X, BAR_Y, BAR_W, BAR_H, left);
     const int vol = static_cast<int>(static_cast<float>(BAR_W) * volume);
     t.fillRect(BAR_X, VOL_Y, BAR_W, 2, s_look.bg);
     t.fillRect(BAR_X, VOL_Y, vol, 2, s_look.off);
@@ -198,22 +194,22 @@ void drawProgressRegion(TFT_eSPI& t, const AppState& st) {
     drawBars(t, hpFrac, static_cast<float>(st.volume) / 100.0f);
 }
 
+// Gen-3 summary-style badge: rounded box in the genre's colour, darker border, white label.
+static void drawBadge(TFT_eSPI& t, int x, int y, const char* label, uint16_t c) {
+    const uint16_t edge = theme::darken(c);
+    t.fillRoundRect(x, y, BADGE_W, BADGE_H, 4, c);
+    t.drawRoundRect(x, y, BADGE_W, BADGE_H, 4, edge);
+    drawRows(t, label, x + BADGE_W / 2, y - 3, y - 3, BADGE_W - 4, 1, TFT_WHITE, edge, SMALL, false, true);
+}
+
 void drawGenreRow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
     t.fillRect(TEXT_X, GENRE_Y - 3, TEXT_W, BADGE_H + 5, s_look.bg);
     int x = TEXT_X, maxW = TEXT_W;
     if (genre != genre::NONE && genre < genrebadge::count()) {
-        t.drawRoundRect(x, GENRE_Y, BADGE_W, BADGE_H, 4, s_look.mid);
-        drawRows(t, genrebadge::at(genre).label, x + BADGE_W / 2, GENRE_Y - 3, GENRE_Y - 3, BADGE_W - 4, 1,
-                 s_look.mid, s_look.bg, SMALL, false, true);
+        const genrebadge::Badge& b = genrebadge::at(genre);
+        drawBadge(t, x, GENRE_Y, b.label, b.color);
         x += BADGE_W + 8;
         maxW -= BADGE_W + 8;
-    }
-    if (st.pokedexNum > 0) {   // the Pokemon's number at the row's end
-        char no[16];
-        snprintf(no, sizeof no, "No.%04d", st.pokedexNum);
-        const int w = textW(no, SMALL);
-        row(t, no, TEXT_X + TEXT_W - w, GENRE_Y - 3, w + 1, s_look.dim, SMALL);
-        maxW -= w + 10;
     }
     row(t, st.context[0] ? st.context : "Playlist", x, GENRE_Y - 3, maxW, s_look.dim, SMALL);
 }
@@ -320,8 +316,19 @@ void drawNow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
     drawGenreRow(t, st, genre);
 
     const char* poke = st.pokeName[0] ? st.pokeName : "Pokemon";
-    const int nameMax = TIME_CLEAR_X - NAME_X - 6;
-    row(t, poke, NAME_X, NAME_Y, nameMax, s_look.mid, MID, true);
+    char no[16] = "";
+    if (st.pokedexNum > 0) snprintf(no, sizeof no, "#%04d", st.pokedexNum);
+    // The number sits right after the name; a long name goes a size down to leave it room.
+    const int noW = no[0] ? textW(no, SMALL) + 6 : 0;
+    const int nameMax = TIME_CLEAR_X - NAME_X - 4 - noW;
+    const Face nameFace = fitsRow(poke, nameMax, MID, true) ? MID : SMALL;
+    const int nameY = nameFace == MID ? NAME_Y : NAME_Y + 3;
+    row(t, poke, NAME_X, nameY, nameMax, s_look.mid, nameFace, true);
+    if (no[0]) {
+        static glyphrun::Item items[MAX_ITEMS + 3];
+        const int w = glyphrun::width(items, decode(poke, items, nameFace, true));
+        row(t, no, NAME_X + (w < nameMax ? w : nameMax) + 6, NAME_Y + 3, noW, s_look.dim, SMALL);
+    }
     drawProgressRegion(t, st);
 
     s_lastLyric[0] = '\0';
