@@ -27,8 +27,9 @@ static constexpr int W = 480, H = 272, STRIP_H = 24;
 static constexpr int ART_BOX_X = 8, ART_BOX_Y = 28, ART_BOX = ART_W + 6;
 static constexpr int INFO_X = 172, INFO_Y = 28, INFO_W = 300, INFO_H = 106;
 static constexpr int TEXT_X = INFO_X + 10, TEXT_W = INFO_W - 20;
-// The title: large on one row, else the middle size on two; then the artist, then genre + playlist.
-static constexpr int TITLE_Y = 31, TITLE_ONE_Y = 36, ARTIST_Y = 80, GENRE_Y = 110;
+// The title: large on one row, else the middle size on two; then the artist (with the genre), then
+// the playlist.
+static constexpr int TITLE_Y = 31, TITLE_ONE_Y = 36, ARTIST_Y = 80, FROM_Y = 108;
 // The walker (32 px) stands on the bar: its top, BAR_Y - 33, stays under the name row.
 static constexpr int BAR_X = 174, BAR_Y = 198, BAR_W = 298, BAR_H = 9, VOL_Y = 209;
 static constexpr int FILL_X = BAR_X + ui::HP_TAG_W + 1, FILL_W = BAR_W - ui::HP_TAG_W - 2;   // past the "HP" tag
@@ -207,16 +208,17 @@ static void drawBadge(TFT_eSPI& t, int x, int y, const char* label, uint16_t c) 
     drawRows(t, label, x + BADGE_W / 2, y - 3, y - 3, BADGE_W - 4, 1, TFT_WHITE, edge, SMALL, false, true);
 }
 
-void drawGenreRow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
-    t.fillRect(TEXT_X, GENRE_Y - 3, TEXT_W, BADGE_H + 5, s_look.bg);
+// The artist, behind their genre's badge (the genre is looked up by artist, genre/apple).
+void drawArtistRow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
+    t.fillRect(TEXT_X, ARTIST_Y, TEXT_W, ROW_H + 3, s_look.bg);   // a 24 px picture and its shadow
     int x = TEXT_X, maxW = TEXT_W;
     if (genre != genre::NONE && genre < genrebadge::count()) {
         const genrebadge::Badge& b = genrebadge::at(genre);
-        drawBadge(t, x, GENRE_Y, b.label, b.color);
+        drawBadge(t, x, ARTIST_Y + 4, b.label, b.color);
         x += BADGE_W + 8;
         maxW -= BADGE_W + 8;
     }
-    row(t, st.context[0] ? st.context : "Playlist", x, GENRE_Y - 3, maxW, s_look.dim, SMALL);
+    row(t, st.artist[0] ? st.artist : "Artist", x, ARTIST_Y, maxW, s_look.mid, MID);
 }
 
 // The two notes at the ends of the verse's box, twice the icon's size. frame < 0: at rest; else
@@ -317,8 +319,8 @@ void drawNow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
     const bool one = fitsRow(name, TEXT_W, BIG, true);
     drawRows(t, name, TEXT_X, TITLE_Y, one ? TITLE_ONE_Y : TITLE_Y + ROW_H / 2, TEXT_W, one ? 1 : 2, s_look.text,
              s_look.bg, one ? BIG : MID, true);
-    row(t, st.artist[0] ? st.artist : "Artist", TEXT_X, ARTIST_Y, TEXT_W, s_look.mid, MID);
-    drawGenreRow(t, st, genre);
+    drawArtistRow(t, st, genre);
+    row(t, st.context[0] ? st.context : "Playlist", TEXT_X, FROM_Y, TEXT_W, s_look.dim, SMALL);
 
     const char* poke = st.pokeName[0] ? st.pokeName : "Pokemon";
     char no[16] = "";

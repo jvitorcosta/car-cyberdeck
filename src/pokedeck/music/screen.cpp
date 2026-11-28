@@ -178,7 +178,7 @@ void tick() {
         uint8_t g;
         if (shared::takeGenre(shownGen, &g)) {
             shownGenre = g;
-            pokeui::drawGenreRow(t, view, g);
+            pokeui::drawArtistRow(t, view, g);
             s_dirty = true;
         }
         static char topSig[96] = "";

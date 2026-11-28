@@ -7,7 +7,7 @@
 // the verse across the bottom. It grew from the black deck's black/ui/screen_now.cpp, drawing into
 // board/canvas. One type scale (the VT323 of the yellow deck and the karaoke, util/black/lyricface):
 // 36 px for the song and the verse when they fit one row (else 24 px on two), 24 px for the artist,
-// Pokémon and time, 19 px for the strip, genre, playlist and dex number. The cover is pushed by the
+// Pokémon and time, 19 px for the strip, genre badge, playlist and dex number. The cover is pushed by the
 // caller into ART_*.
 // The status scenes aren't ported.
 namespace pokeui {
@@ -25,7 +25,7 @@ void drawProgressRegion(TFT_eSPI& t, const AppState& st);   // ball, time, song 
 // The verse box's text, one verse: large on one row when it fits, else on two rows. True when it
 // drew (the text changed).
 bool drawLyricArea(TFT_eSPI& t, const char* text, bool notes);
-void drawGenreRow(TFT_eSPI& t, const AppState& st, uint8_t genre);   // when the genre arrives
+void drawArtistRow(TFT_eSPI& t, const AppState& st, uint8_t genre);   // when the genre arrives
 // The walking Pokémon on the bar, into the frame. animMs: the play-time clock; step: the
 // frame counter for the fallback bob.
 void drawWalker(const AppState& st, uint32_t animMs, int step);
