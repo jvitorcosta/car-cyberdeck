@@ -208,6 +208,13 @@ void drawGenreRow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
         x += BADGE_W + 8;
         maxW -= BADGE_W + 8;
     }
+    if (st.pokedexNum > 0) {   // the Pokemon's number at the row's end
+        char no[16];
+        snprintf(no, sizeof no, "No.%04d", st.pokedexNum);
+        const int w = textW(no, SMALL);
+        row(t, no, TEXT_X + TEXT_W - w, GENRE_Y - 3, w + 1, s_look.dim, SMALL);
+        maxW -= w + 10;
+    }
     row(t, st.context[0] ? st.context : "Playlist", x, GENRE_Y - 3, maxW, s_look.dim, SMALL);
 }
 
@@ -315,12 +322,6 @@ void drawNow(TFT_eSPI& t, const AppState& st, uint8_t genre) {
     const char* poke = st.pokeName[0] ? st.pokeName : "Pokemon";
     const int nameMax = TIME_CLEAR_X - NAME_X - 6;
     row(t, poke, NAME_X, NAME_Y, nameMax, s_look.mid, MID, true);
-    if (st.pokedexNum > 0) {
-        char no[16];
-        snprintf(no, sizeof no, "No.%04d", st.pokedexNum);
-        const int x = NAME_X + (textW(poke, MID) < nameMax ? textW(poke, MID) : nameMax) + 8;
-        if (x + textW(no, SMALL) < TIME_CLEAR_X) row(t, no, x, NAME_Y + 3, 90, s_look.dim, SMALL);
-    }
     drawProgressRegion(t, st);
 
     s_lastLyric[0] = '\0';

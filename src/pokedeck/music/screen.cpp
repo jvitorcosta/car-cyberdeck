@@ -85,7 +85,7 @@ bool updateLook() {
 void drawStatus(TFT_eSPI& t, const AppState& st, int mode) {
     static char shown[96] = "";
     static AppState note;   // static: too big for the loop stack
-    char title[24] = "Waiting for a song...";
+    char title[24] = "Waiting for a song";
     char detail[48] = "";
     if (mode == 1 && net::isOnline() && st.status == PlaybackStatus::Unknown && st.lastPollCode == 0) {
         strlcpy(title, "Connecting...", sizeof title);   // logging in: not a failure yet
@@ -169,6 +169,7 @@ void tick() {
         pokeui::drawNow(t, view, shownGenre);
         pushArtIfValid(shownGen);
         drawDialogue(t, view, shownGen);
+        if (walkerOn) pokeui::drawWalker(view, animMs, walkStep);   // or it blinks off until its next frame
         s_dirty = true;
     } else {
         // What the network task delivered since, and what moves.
