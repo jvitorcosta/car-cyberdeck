@@ -20,7 +20,6 @@ namespace opening {
 namespace {
 constexpr uint32_t HOLD_MS = 200;          // the held frame's redraw, for its terminal
 constexpr uint32_t CHIME_WAIT_MS = 3000;   // the longest the montage waits for the WiFi chime
-constexpr uint32_t SOUND_WAIT_MS = 10000;  // past any clip's length
 
 int s_ox = 0, s_oy = 0;                    // where the running pictures' frames go: centred on the panel
 term::Overlay s_term{};                    // the terminal while it types over the video
@@ -74,6 +73,7 @@ struct Chime {
 // terminal until the deck is online and the chime has played.
 void video(JPEGDEC* jpeg, intropick::Opening o, bool (*online)()) {
     term::begin(online);   // no memory: the video without it
+    greeting::choose(intropick::greetingFor(o));   // none: the video has its own sound
     const bool sound = greeting::playIntro(o);
     const uint32_t t0 = millis();
     int shown = -1, drawn = 0;
@@ -118,6 +118,7 @@ void montageScene(JPEGDEC& jpeg) {
         return;
     }
     const int count = montage::count(), fps = montage::fps();
+    panel::gfx().fillScreen(BLACK);   // around a smaller montage, not the video's last frame
     const int finaleAt = greeting::finaleMs()
                              ? bootanim::finaleStartFrame(count, fps, greeting::finaleMs(), bootanim::SOUND_LEAD_MS)
                              : -1;
@@ -143,9 +144,10 @@ void montageScene(JPEGDEC& jpeg) {
                   static_cast<unsigned long>(millis() - t0));
 }
 
+// Until every clip cued has played out: their samples are freed after the opening. A clip always
+// ends (the output's writes are bounded).
 void waitSound() {
-    const uint32_t t0 = millis();
-    while (greeting::playing() && millis() - t0 < SOUND_WAIT_MS) {
+    while (greeting::playing()) {
         watchdog::feed();
         delay(10);
     }
@@ -154,7 +156,9 @@ void waitSound() {
 
 void play(const bootpick::Plan& plan, bool screen, bool (*online)()) {
     // ~18 KB of decoder state, for the opening only.
+    // Internal RAM decodes faster; PSRAM when it's short (as black/ui/intro).
     void* mem = screen ? heap_caps_malloc(sizeof(JPEGDEC), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : nullptr;
+    if (screen && !mem) mem = heap_caps_malloc(sizeof(JPEGDEC), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     JPEGDEC* jpeg = mem ? new (mem) JPEGDEC() : nullptr;
     if (plan.opening >= 0 && parse(plan.video)) {
         video(jpeg, static_cast<intropick::Opening>(plan.opening), online);
