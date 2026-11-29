@@ -390,7 +390,7 @@ It answers the yellow deck over the hotspot and never writes to the car.
 
 The 4.3" panel (Guition JC4827W543: ESP32-S3, 4 MB flash, 8 MB PSRAM, 480x272 NV3041A on QSPI),
 env `pokedeck`, `src/pokedeck/`. It is to take the music over from the black deck; so far it has the
-boot opening and the base: the shared WiFi (`net/wifi`; 172.20.10.10 on the hotspot, `cardeck.local` elsewhere),
+boot opening, the music screen and karaoke, and the base: the shared WiFi (`net/wifi`; 172.20.10.10 on the hotspot, `cardeck.local` elsewhere),
 updates over WiFi with the boot guard and rollback (`net/ota`, `pokedeck_ota`), the task watchdog,
 the crash log and a status screen (name, version, network, updates). The picture is
 `pokedeck/board` (Arduino_GFX 1.4.9, its IPS flag on); `loop()` on core 1 draws, the `net` task
@@ -422,12 +422,21 @@ its updates listen on port 3233 so neither deck's firmware lands on the other; r
 **Media from the SD card** (`pokedeck/media`): the black deck's media don't fit 4 MB of flash, so
 `python tools/sd_media.py <drive>` copies them to the card's `/cardeck` folder (FAT32; nothing else
 on the card is touched), and the deck reads a file whole into PSRAM when it needs it, never writing
-to the card. At boot `pokedeck/ui/opening` plays `intro.bin` + `intro.pcm` or `max.bin` + `max.pcm`
-(never last boot's: `intropick::video`, NVS `boot`/`video`; full screen from `intro_wide` / `max_wide`,
-480x272 from `gen_intro.py --wide`, else the black deck's 320x240 centred), its frames by the
-clock of the sound (`util/black/introclock`, `black/ui/montage`'s MTG1), on the I2S amplifier
-(`pokedeck/audio/speaker`) while WiFi joins. With no video it plays `greeting.pcm`; with no card it
-goes straight to the status screen.
+to the card.
+
+**The boot opening** (`pokedeck/ui`): the black deck's, its videos and montage so far (the drives
+aren't ported). `bootpick` picks as the black deck does (`intropick::video`, never last boot's, NVS
+`boot`/`last`; the sound rosters through `soundpick`), reads every file the opening plays into PSRAM
+(`media::preload`) and the card is unmounted before anything plays, so Spotify logs in with the heap
+the mount held. `opening` plays `intro.pcm` or `max.pcm` with its video (full screen from
+`intro_wide.bin` / `max_wide.bin`, 480x272 from `gen_intro.py --wide`, else the black deck's 320x240
+centred) by the clock of the sound (`util/black/introclock`, `black/ui/montage`'s MTG1), the black
+deck's boot terminal typing over it (`term`, `black/ui/bootterm`); holds the last frame until WiFi is
+up; plays the WiFi chime; then the montage (`montage_wide.bin` from `gen_montage.py --wide`, else
+`montage.bin` centred) with the opener and the logo sound (`util/black/bootanim`'s timing). The sounds
+are the black deck's player (`black/audio/greeting`) on this amplifier (`pokedeck/audio`, the NS4168,
+no wake wait), every clip at half level (`util/pokedeck/halflevel`). Without a video it plays the
+greeting and the montage with no wait; without a card, the built-in chime alone.
 
 ## Between the devices
 
