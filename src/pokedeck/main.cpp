@@ -2,7 +2,7 @@
 // black deck. It plays Spotify's current song on the battle screen (pokedeck/music), and it joins the WiFi (the phone hotspot first, where it
 // pins 172.20.10.10, the music deck's address), takes updates over WiFi with the decks' boot guard and rollback
 // (common/net/ota), is watched by the task watchdog, keeps the crash log and shows its state.
-// At boot it plays one of the intro videos from its SD card (ui/opening).
+// At boot it plays the cars' opening from its SD card (ui/opening): an intro video, then the montage.
 // Serial: [board], [boot], [crash], [sd], [intro], [wifi], [ota], [mem] every minute.
 #include <Arduino.h>
 #include <esp_heap_caps.h>
@@ -19,6 +19,7 @@
 #include "../black/images/walksprite.h"
 #include "../black/ui/cjkdata.h"
 #include "../black/ui/emojidata.h"
+#include "ui/bootpick.h"
 #include "ui/opening.h"
 #include "../common/board/board.h"
 #include "../common/core/crashlog.h"
@@ -90,10 +91,12 @@ static void playOpening() {
     }
     crashlog::at("opening");
     watchdog::watch();
-    if (sdcard::begin()) {
-        opening::play(screenOk);   // an intro video from the card, with its sound
-        sdcard::end();
-    }
+    sdcard::begin();   // no card: the built-in chime alone
+    const bootpick::Plan plan = bootpick::choose();
+    sdcard::end();     // before anything plays: the mount holds internal heap Spotify's login wants
+    bootpick::pickSounds();
+    opening::play(plan, screenOk, net::isOnline);
+    bootpick::release();
     watchdog::forget();   // loop() is watched by the core from here (enableLoopWDT)
     crashlog::at("");
 }
