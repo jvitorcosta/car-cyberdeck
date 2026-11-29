@@ -28,6 +28,7 @@ data/greeting.pcm
 Photos-*.zip
 montage-photos/
 data/montage.bin
+data/montage_wide.bin
 greeting-sounds/
 data/finale.pcm
 data/opener.pcm
