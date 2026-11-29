@@ -128,7 +128,7 @@ void drawBar(TFT_eSPI& t, const AppState& st) {
 }
 
 void drawFrame(TFT_eSPI& t, const AppState& st) {
-    t.fillScreen(s_c.bg);
+    t.fillRect(0, 0, W, H, s_c.bg);   // not fillScreen (board/canvas.h)
     const int artistW = st.artist[0]
         ? drawLine(t, st.artist, SONG_Y, s_c.artist, true, ARTIST_MAX_W, true) + SONG_GAP : 0;
     drawLine(t, st.trackName, SONG_Y, s_c.song, true, TEXT_W - artistW);
