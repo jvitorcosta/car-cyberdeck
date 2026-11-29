@@ -55,17 +55,20 @@ void setLook(const nightlook::Look& look) {
     theme::setCustom(nightlook::palette(look));
 }
 
-// Japanese, Chinese and emoji beside each size: their 16 px cell would look tiny next to it.
-static constexpr int picturePx(Face f) { return f == BIG ? 32 : f == MID ? 24 : 16; }
+int picturePx(Face f) { return f == BIG ? 32 : f == MID ? 24 : 16; }
 template <int PX> static int wideAt(uint32_t cp, void* ctx) { return ui::wideWidth(cp, ctx) * PX / 16; }
 template <int PX> static int emojiAt(uint32_t key, void* ctx) { return ui::emojiWidth(key, ctx) * PX / 16; }
 
-// UTF-8 as drawable items in `face`; room for an ellipsis past the end.
-static size_t decode(const char* text, glyphrun::Item* items, Face face, bool upper) {
+size_t decodeText(const char* text, glyphrun::Item* items, size_t cap, Face face, bool upper) {
     const int px = picturePx(face);
-    return glyphrun::decode(text ? text : "", items, MAX_ITEMS, ui::faceWidth,
+    return glyphrun::decode(text ? text : "", items, cap, ui::faceWidth,
                             px == 32 ? wideAt<32> : px == 24 ? wideAt<24> : wideAt<16>, ui::faceCtx(face), upper,
                             px == 32 ? emojiAt<32> : px == 24 ? emojiAt<24> : emojiAt<16>, ui::emojiSeq);
+}
+
+// A screen row's items; room for an ellipsis past the end.
+static size_t decode(const char* text, glyphrun::Item* items, Face face, bool upper) {
+    return decodeText(text, items, MAX_ITEMS, face, upper);
 }
 
 // A run in `face` with the screen's 1 px shadow; y is the row's top. Returns the width.
@@ -268,7 +271,13 @@ static void paintLyric(TFT_eSPI& t, bool notes) {
 // The walker's last rect on screen (walkrect); a fresh screen has none.
 static walkrect::Rect s_walk{0, 0, 0, 0};
 
+void forgetWalker() { s_walk = {0, 0, 0, 0}; }
+
 void drawWalker(const AppState& st, uint32_t animMs, int step) {
+    walkOnBar(st, animMs, step, FILL_X, FILL_W, BAR_Y, s_look.bg);
+}
+
+void walkOnBar(const AppState& st, uint32_t animMs, int step, int barX, int barW, int barY, uint16_t fill) {
     static constexpr int SLACK = 8;
     static uint16_t* buf = static_cast<uint16_t*>(
         mem::bigAlloc((walk::MAX_W + 2 * SLACK) * (walk::BAND_H + 1 + 2 * SLACK) * sizeof(uint16_t)));
@@ -289,10 +298,9 @@ void drawWalker(const AppState& st, uint32_t animMs, int step) {
     const int bob = (!wi.pmd && (step % 2)) ? 1 : 0;   // fallback fake-walk only
     const bool mirror = !wi.pmd && ((step / 4) % 2);
     const float frac = st.durationMs ? static_cast<float>(st.progressMs) / static_cast<float>(st.durationMs) : 0.0f;
-    const int cx = interp::walkX(frac, FILL_X, FILL_W, w);   // drained / remaining boundary
-    const int x0 = cx - w / 2, y0 = BAR_Y - h - bob;          // feet on the bar's top
-    const walkrect::Plan p = walkrect::plan(s_walk, {x0, BAR_Y - h - 1, w, h + 1}, SLACK);
-    const uint16_t fill = s_look.bg;
+    const int cx = interp::walkX(frac, barX, barW, w);        // drained / remaining boundary
+    const int x0 = cx - w / 2, y0 = barY - h - bob;           // feet on the bar's top
+    const walkrect::Plan p = walkrect::plan(s_walk, {x0, barY - h - 1, w, h + 1}, SLACK);
     if (p.clearPrev) canvas::screen().fillRect(s_walk.x, s_walk.y, s_walk.w, s_walk.h, fill);
     const walkrect::Rect& r = p.push;
     const uint16_t fillBE = theme::be(fill);

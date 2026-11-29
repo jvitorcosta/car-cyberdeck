@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <WebServer.h>
 #include "../../black/audio/musicsvc.h"
+#include "../../black/core/karaoke.h"
 #include "../../black/spotify/client.h"
 #include "../../common/net/remote_config.h"
 #include "../../common/net/reqauth.h"
@@ -62,6 +63,24 @@ void handleMusic() {
     }
 }
 
+// The karaoke screen (black/core/karaoke): the yellow deck sends on=1 every 10 s while its KARAOKE
+// switch is on (with light=N, its INSIDE light's swatch, for the screen's colour), on=0 to stop.
+void handleKaraoke() {
+    if (!reqauth::pass(*s_server, s_gate, "/karaoke", "wrong key")) return;
+    const String on = s_server->arg("on");
+    if (on == "1") {
+        const int light = karaokemode::parseLight(s_server->arg("light").c_str());
+        lightfollow::note(light);
+        karaoke::keepAlive(light);
+    } else if (on == "0") {
+        karaoke::stop();
+    } else {
+        s_server->send(400, "text/plain", "on=1 or on=0");
+        return;
+    }
+    s_server->send(200, "application/json", on == "1" ? "{\"on\":1}" : "{\"on\":0}");
+}
+
 // The watch's playlist picker (util/black/playlists). Spotify is asked on the network task
 // (spotify/client), so these wait for it: a page of the owner's playlists, or one played.
 void handlePlaylists() {
@@ -105,6 +124,7 @@ void begin() {
     s_server = new WebServer(80);
     s_server->on("/link", HTTP_GET, handleLink);
     s_server->on("/music", HTTP_GET, handleMusic);
+    s_server->on("/karaoke", HTTP_GET, handleKaraoke);
     s_server->on("/playlists", HTTP_GET, handlePlaylists);
     s_server->on("/playlists/play", HTTP_GET, handlePlaylistPlay);
     s_server->onNotFound([] { s_server->send(404, "text/plain", "not found"); });

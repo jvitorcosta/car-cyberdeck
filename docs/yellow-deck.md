@@ -68,7 +68,7 @@ full saturation; the paler day colours, which clear 4.5:1 on black, looked dull 
     on the right; an outlined block and `OFF` (dim) for a light that is off, `-- NO LINK` (red) and
     no block when the deck has no link to it;
   - two wide switches side by side, `KARAOKE` and `MUSIC MODE`, each with an inverted `ON` / `OFF`
-    tag at its bottom right. KARAOKE shows the black deck's lyrics on its own screen (see
+    tag at its bottom right. KARAOKE shows the lyrics on the music deck's screen (see
     [Karaoke](#karaoke)). The deck shows no song or lyrics itself;
   - the prompt line.
 - **Lights**: `< BACK` returns to the main screen. Tabs for BOTH / INSIDE / OUTSIDE / PRESETS.
@@ -167,7 +167,9 @@ a tap to turn it off sends `on=0`, which stops it at once. Each ask carries the 
 colour (`light=N`, the one this deck's own theme takes, or -1 while it is off): the black deck's karaoke view takes that
 colour, and a change of colour asks at once. What the black deck shows is in the
 [README](../README.md#black-deck) and [ARCHITECTURE.md](ARCHITECTURE.md#black-deck). Karaoke and
-music mode are independent: both can be on together.
+music mode are independent: both can be on together. The [Pokédeck](ARCHITECTURE.md#pok%C3%A9deck)
+answers at the same address and takes the same asks: whichever of the two decks is running shows the
+lyrics.
 
 ## Presets
 
