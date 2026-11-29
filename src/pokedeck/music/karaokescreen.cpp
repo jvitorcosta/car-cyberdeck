@@ -49,11 +49,12 @@ int rowY(int row) { return ROW1_Y + row * lyricface::lineHeight(s_face); }
 
 void drawRow(TFT_eSPI& t, int row, uint16_t fg) {
     ui::drawRunFace(t, s_items + s_rows.start[row], s_rows.end[row] - s_rows.start[row], TEXT_X, rowY(row), fg,
-                    s_face);
+                    s_face, pokeui::picturePx(s_face));
 }
 
 // The lit tone over a row, clipped to x0..x1 (from TEXT_X).
 void litBand(TFT_eSPI& t, int row, int x0, int x1) {
+    if (x0 == 0) x0 = -1;   // some glyphs start a column left of their pen
     t.setViewport(TEXT_X + x0, rowY(row), x1 - x0, lyricface::lineHeight(s_face), false);
     drawRow(t, row, s_c.lit);
     t.resetViewport();
@@ -65,11 +66,10 @@ int drawLine(TFT_eSPI& t, const char* utf8, int y, uint16_t fg, bool upper = fal
              bool right = false) {
     constexpr size_t MAX_ITEMS = 96;
     static glyphrun::Item items[MAX_ITEMS];   // the loop task's only
-    size_t n = glyphrun::decode(utf8, items, MAX_ITEMS, ui::faceWidth, ui::wideWidth, ui::faceCtx(SIDE), upper,
-                                ui::emojiWidth, ui::emojiSeq);
+    size_t n = pokeui::decodeText(utf8, items, MAX_ITEMS, SIDE, upper);
     n = glyphrun::fit(items, n, MAX_ITEMS, maxW, ui::faceWidth, ui::faceCtx(SIDE));
     const int w = glyphrun::width(items, n);
-    ui::drawRunFace(t, items, n, right ? TEXT_X + TEXT_W - w : TEXT_X, y, fg, SIDE);
+    ui::drawRunFace(t, items, n, right ? TEXT_X + TEXT_W - w : TEXT_X, y, fg, SIDE, pokeui::picturePx(SIDE));
     return w;
 }
 
@@ -79,8 +79,7 @@ void layOut(const char* sung, size_t cap) {
     size_t n = 0;
     for (Face f : {Face::SUNG, Face::SUNG_SMALL}) {
         s_face = f;
-        n = glyphrun::decode(sung, s_items, cap, ui::faceWidth, ui::wideWidth, ui::faceCtx(f), false,
-                             ui::emojiWidth, ui::emojiSeq);
+        n = pokeui::decodeText(sung, s_items, cap, f, false);
         s_rows = glyphrun::wrapRows(s_items, n, TEXT_W, 3 * ui::faceWidth('.', ui::faceCtx(f)), lyricface::rows(f));
         if (!s_rows.ellipsis) return;
     }

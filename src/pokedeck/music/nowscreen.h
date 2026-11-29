@@ -1,6 +1,8 @@
 #pragma once
 #include <TFT_eSPI.h>
 #include "app_state.h"
+#include "../../util/black/glyphrun.h"
+#include "../../util/black/lyricface.h"
 #include "../../util/pokedeck/nightlook.h"
 // The now-playing screen at 480x272, in the one look (util/pokedeck/nightlook: black, thin frames,
 // the car light's colour): the cover left, the song beside it, the walking Pokémon on the bar and
@@ -33,4 +35,9 @@ void drawWalker(const AppState& st, uint32_t animMs, int step);
 // barX + barW, over the colour fill.
 void walkOnBar(const AppState& st, uint32_t animMs, int step, int barX, int barW, int barY, uint16_t fill);
 void forgetWalker();   // a fresh screen: nothing of the walker to clear
+// The height Japanese, Chinese and emoji take beside each size (their 16 px cell would look tiny),
+// and UTF-8 as drawable items in `face` with them that wide; draw with ui::drawRunFace and the same
+// height.
+int picturePx(lyricface::Face face);
+size_t decodeText(const char* text, glyphrun::Item* items, size_t cap, lyricface::Face face, bool upper);
 }
