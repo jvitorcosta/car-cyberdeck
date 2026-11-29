@@ -4,9 +4,11 @@
 #include <cstring>
 #include "app_state.h"
 #include "art.h"
+#include "karaokescreen.h"
 #include "light.h"
 #include "nowscreen.h"
 #include "../board/canvas.h"
+#include "../../black/core/karaoke.h"
 #include "../../black/core/shared.h"
 #include "../../black/ui/lyricmsg.h"
 #include "../../common/net/clock.h"
@@ -152,6 +154,22 @@ void tick() {
     if (mode == 0 && st.isPlaying) animMs += now - lastTick;
     lastTick = now;
 
+    // Karaoke (black/core/karaoke): which screen the song gets, and its lines.
+    static karaokemode::Screen shownKaraoke = karaokemode::Screen::Normal;
+    static shared::KaraokeLines kl;   // static: keep the loop stack small
+    karaokemode::Screen kScreen = karaokemode::Screen::Normal;
+    if (mode == 0) {
+        shared::karaokeLines(st.trackGen, view.progressMs, view.durationMs, kl);
+        kScreen = karaoke::screen(kl.status, st.trackGen);
+    }
+    if (kScreen != shownKaraoke) {
+        shownKaraoke = kScreen;
+        s_whole = true;
+        Serial.printf("[karaoke] screen %s\n", kScreen == karaokemode::Screen::Karaoke ? "karaoke"
+                                               : kScreen == karaokemode::Screen::NoLyrics ? "no lyrics"
+                                                                                          : "normal");
+    }
+
     if (mode != 0) {
         static uint32_t textAt = 0;
         if (s_whole || now - textAt >= 1000) {   // the cause, at most once a second
@@ -166,11 +184,25 @@ void tick() {
         }
         uint8_t cached;
         if (shared::takeGenre(shownGen, &cached)) shownGenre = cached;
-        pokeui::drawNow(t, view, shownGenre);
-        pushArtIfValid(shownGen);
-        drawDialogue(t, view, shownGen);
-        if (walkerOn) pokeui::drawWalker(view, animMs, walkStep);   // or it blinks off until its next frame
+        if (kScreen != karaokemode::Screen::Normal) {
+            karaokescreen::tick(t, view, kl, kScreen, shownGen, lightfollow::swatch(), walkerOn, animMs, walkStep,
+                                true);
+        } else {
+            pokeui::drawNow(t, view, shownGenre);
+            pushArtIfValid(shownGen);
+            drawDialogue(t, view, shownGen);
+            if (walkerOn) pokeui::drawWalker(view, animMs, walkStep);   // or it blinks off until its next frame
+        }
         s_dirty = true;
+    } else if (kScreen != karaokemode::Screen::Normal) {
+        // The karaoke screen shows neither the cover nor the badge: they wait for the normal screen's
+        // whole draw.
+        if (shared::takeWalker(shownGen)) walkerOn = true;
+        uint8_t g;
+        if (shared::takeGenre(shownGen, &g)) shownGenre = g;
+        if (karaokescreen::tick(t, view, kl, kScreen, shownGen, lightfollow::swatch(), walkerOn, animMs, walkStep,
+                                false))
+            s_dirty = true;
     } else {
         // What the network task delivered since, and what moves.
         if (shared::takeArt(shownGen)) pushArtIfValid(shownGen);

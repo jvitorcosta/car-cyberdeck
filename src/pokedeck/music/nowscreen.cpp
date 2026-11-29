@@ -268,7 +268,13 @@ static void paintLyric(TFT_eSPI& t, bool notes) {
 // The walker's last rect on screen (walkrect); a fresh screen has none.
 static walkrect::Rect s_walk{0, 0, 0, 0};
 
+void forgetWalker() { s_walk = {0, 0, 0, 0}; }
+
 void drawWalker(const AppState& st, uint32_t animMs, int step) {
+    walkOnBar(st, animMs, step, FILL_X, FILL_W, BAR_Y, s_look.bg);
+}
+
+void walkOnBar(const AppState& st, uint32_t animMs, int step, int barX, int barW, int barY, uint16_t fill) {
     static constexpr int SLACK = 8;
     static uint16_t* buf = static_cast<uint16_t*>(
         mem::bigAlloc((walk::MAX_W + 2 * SLACK) * (walk::BAND_H + 1 + 2 * SLACK) * sizeof(uint16_t)));
@@ -289,10 +295,9 @@ void drawWalker(const AppState& st, uint32_t animMs, int step) {
     const int bob = (!wi.pmd && (step % 2)) ? 1 : 0;   // fallback fake-walk only
     const bool mirror = !wi.pmd && ((step / 4) % 2);
     const float frac = st.durationMs ? static_cast<float>(st.progressMs) / static_cast<float>(st.durationMs) : 0.0f;
-    const int cx = interp::walkX(frac, FILL_X, FILL_W, w);   // drained / remaining boundary
-    const int x0 = cx - w / 2, y0 = BAR_Y - h - bob;          // feet on the bar's top
-    const walkrect::Plan p = walkrect::plan(s_walk, {x0, BAR_Y - h - 1, w, h + 1}, SLACK);
-    const uint16_t fill = s_look.bg;
+    const int cx = interp::walkX(frac, barX, barW, w);        // drained / remaining boundary
+    const int x0 = cx - w / 2, y0 = barY - h - bob;           // feet on the bar's top
+    const walkrect::Plan p = walkrect::plan(s_walk, {x0, barY - h - 1, w, h + 1}, SLACK);
     if (p.clearPrev) canvas::screen().fillRect(s_walk.x, s_walk.y, s_walk.w, s_walk.h, fill);
     const walkrect::Rect& r = p.push;
     const uint16_t fillBE = theme::be(fill);

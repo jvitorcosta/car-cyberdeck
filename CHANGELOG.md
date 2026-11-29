@@ -6,6 +6,8 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 ## [Unreleased]
 
 ### Pokédeck
+- **Added:** karaoke, switched by the yellow deck's KARAOKE as on the black deck: the lyrics large across
+  the 480x272 panel in the car light's colour, swept as they're sung, with the Pokémon walking the progress bar.
 - **Changed:** one look, day and night: black with thin frames and every text in the colour of the car's
   inside light, as the yellow deck sends it (green until one is heard; the last one is kept). A 150 px
   cover, the artist behind their genre badge, the playlist under them, the notes beside the verse dance again and the Poké Ball
@@ -16,10 +18,9 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
   Pokémon and time one step down; a long verse takes two rows instead of shrinking. Japanese, Chinese and
   emoji are drawn at the size of the text around them.
 - **Added:** the yellow deck's link and music mode and the watch's playlists reach the Pokédeck, which
-  answers at the black deck's address (172.20.10.10, cardeck.local): neither needs a change. Karaoke isn't there yet.
+  answers at the black deck's address (172.20.10.10, cardeck.local): neither needs a change.
 - **Added:** Spotify on the battle screen across the whole 480x272 panel: song, cover, lyrics, genre badge and the
-  walking Pokémon, from the black deck's code. Not yet: the status scenes, karaoke, music mode, the phone page, the
-  watch and the camera alerts. Run one deck with Spotify at a time.
+  walking Pokémon, from the black deck's code. Not yet: the status scenes, the phone page and the camera alerts. Run one deck with Spotify at a time.
 - **Added:** the boot opening from the SD card: one of the two intro videos with its sound, full screen
   (`gen_intro.py --wide`; else the greeting). `python tools/sd_media.py <drive>` puts the media on the card.
 - **Added:** a third screen, the 4.3" panel (env `pokedeck`), with its base firmware: WiFi (172.20.10.13 on the
