@@ -6,6 +6,8 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 ## [Unreleased]
 
 ### Pokédeck
+- **Fixed:** the boot opening's sound distorted on the Pokédeck's speaker: its videos play 6 dB quieter than
+  on the black deck.
 - **Added:** karaoke, switched by the yellow deck's KARAOKE as on the black deck: the lyrics large across
   the 480x272 panel in the car light's colour, swept as they're sung, with the Pokémon walking the progress bar. The line being sung stands out: sung words in white, the
   lines around it dimmed.
