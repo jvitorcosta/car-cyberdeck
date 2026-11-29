@@ -8,10 +8,10 @@
 #include "../../black/ui/lyricmsg.h"
 #include "../../black/ui/textdraw.h"
 #include "../../util/black/glyphrun.h"
-#include "../../util/black/karaokepal.h"
 #include "../../util/black/karaokepick.h"
 #include "../../util/black/lyricface.h"
 #include "../../util/common/rgb565.h"
+#include "../../util/pokedeck/karaokelook.h"
 
 namespace karaokescreen {
 namespace {
@@ -39,7 +39,7 @@ int s_w[glyphrun::MAX_ROWS] = {};           // its rows' widths; all 0 for a mes
 int s_lit = 0;                              // px swept so far
 
 void setLook(int light) {
-    const karaokepal::Pal p = karaokepal::of(light);
+    const karaokepal::Pal p = karaokelook::of(light);
     s_c = {rgb565::hex(p.bg),     rgb565::hex(p.song),  rgb565::hex(p.artist),
            rgb565::hex(p.barOn),  rgb565::hex(p.barOff), rgb565::hex(p.lit),
            rgb565::hex(p.unsung), rgb565::hex(p.prev),  rgb565::hex(p.next)};

@@ -410,7 +410,8 @@ deck's mDNS and update listener) runs the black deck's Spotify, lyrics, genre, w
 on core 0 (`art` copied for a 150x150 cover); `screen` is the black deck's loop cut to the music
 screen, which also says why when there is no song; while the karaoke is on (`black/core/karaoke`,
 shared) `karaokescreen` draws instead (the black deck's view laid out for 480x272, its colours and
-sweep the same pure modules). The frame goes to the panel in bands through one
+sweep the same pure modules, the lines around the sung one dimmed further by
+`util/pokedeck/karaokelook`). The frame goes to the panel in bands through one
 internal DMA buffer.
 
 **The other devices** (`pokedeck/net/remote`, copied and cut): the yellow deck's `/link` (this deck

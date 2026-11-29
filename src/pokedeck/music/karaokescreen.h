@@ -4,7 +4,7 @@
 #include "../../black/core/shared.h"
 #include "../../util/black/karaokemode.h"
 // The karaoke screen at 480x272 (black/core/karaoke switches it on), grown from the black deck's
-// black/ui/karaokeview: black, in the car light's colour (util/black/karaokepal). At the top the
+// black/ui/karaokeview: black, in the car light's colour (util/pokedeck/karaokelook). At the top the
 // song left and the artist right, then the progress bar with the walking Pokémon on it; the line
 // just sung, the line being sung (up to three rows, 36 px, else 24 px) and the next one. The sung
 // words light up as the sweep crosses them (util/black/karaokepick). While the lyrics are searched
