@@ -13,12 +13,12 @@ void drawIcon(TFT_eSPI& t, icons::Icon i, int x, int y, uint16_t fg, uint16_t bg
 
 void drawCd(TFT_eSPI& t, int cx, int cy, int frame, uint16_t bg) {
     t.fillRect(cx - 7, cy - 7, 15, 15, bg);
-    t.fillCircle(cx, cy, 6, theme::CD_SILVER);
-    t.drawCircle(cx, cy, 6, theme::pal().iconOff);
+    t.fillCircle(cx, cy, 6, theme::CD_SILVER);       // silver in every light colour, as the ball keeps its own
+    t.drawCircle(cx, cy, 6, theme::DAY.iconOff);
     const float a = static_cast<float>(frame & 3) * static_cast<float>(M_PI) / 4.0f;
     const int dx = static_cast<int>(lroundf(5 * cosf(a))), dy = static_cast<int>(lroundf(5 * sinf(a)));
     t.drawLine(cx - dx, cy - dy, cx + dx, cy + dy, TFT_WHITE);   // sheen
-    t.fillCircle(cx, cy, 2, theme::pal().top);                    // hub
+    t.fillCircle(cx, cy, 2, theme::pal().top);                            // hub
 }
 
 }

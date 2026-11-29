@@ -7,6 +7,8 @@
 #include "../../common/net/remote_config.h"
 #include "../../common/net/reqauth.h"
 #include "../../common/net/wifi.h"
+#include "../music/light.h"
+#include "../../util/black/karaokemode.h"
 #include "../../util/black/playlists.h"
 #include "../../util/common/decklink.h"
 #include "../../util/common/remotegate.h"
@@ -18,9 +20,11 @@ WebServer* s_server = nullptr;   // created only when the remote is on
 remotegate::Gate s_gate(REMOTE_TOKEN);
 
 // The yellow deck's link check (util/common/decklink): GET /link every 5 s, signed; the answer says
-// whether there is a GPS fix: this deck has no GPS, so "gps=0".
+// whether there is a GPS fix: this deck has no GPS, so "gps=0". light=N, its INSIDE light's swatch,
+// is the colour this screen follows (music/light).
 void handleLink() {
     if (!reqauth::pass(*s_server, s_gate, "/link", "wrong key")) return;
+    if (s_server->hasArg("light")) lightfollow::note(karaokemode::parseLight(s_server->arg("light").c_str()));
     char body[8];
     decklink::body(false, body, sizeof body);
     s_server->sendHeader("Cache-Control", "no-store");

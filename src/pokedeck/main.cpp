@@ -11,6 +11,7 @@
 #include "media/sdcard.h"
 #include "music/art.h"
 #include "music/nettask.h"
+#include "music/light.h"
 #include "music/screen.h"
 #include "net/remote.h"
 #include "../black/core/mem.h"
@@ -126,6 +127,7 @@ void setup() {
     art::begin();   // the cover's bitmap, before WiFi takes the internal heap
     // WiFi, the update listener and Spotify come up underneath the opening (music/nettask).
     nettask::start();
+    lightfollow::begin();   // the colour the screen follows, as last heard
     remote::begin();   // the yellow deck's and the watch's asks
     // No opening after the network task's self-heal restart (util/quietboot): mid-drive, the screen
     // comes straight back.

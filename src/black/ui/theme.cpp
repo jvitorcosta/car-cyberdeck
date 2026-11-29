@@ -26,6 +26,11 @@ const Palette NIGHT = {
 static const Palette* s_active = &DAY;
 const Palette& pal() { return *s_active; }
 void setNight(bool night) { s_active = night ? &NIGHT : &DAY; }
+void setCustom(const Palette& p) {
+    static Palette own;
+    own = p;
+    s_active = &own;
+}
 bool isNightActive() { return s_active == &NIGHT; }
 
 struct TypeColor { const char* name; uint16_t color; };

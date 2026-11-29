@@ -6,6 +6,11 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 ## [Unreleased]
 
 ### Pokédeck
+- **Changed:** one look, day and night: black with thin frames and every text in the colour of the car's
+  inside light, as the yellow deck sends it (green until one is heard; the last one is kept). A 150 px
+  cover, the artist behind their genre badge, the playlist under them, the notes beside the verse dance again and the Poké Ball
+  is centred on the time; the CD, the ball, the HP bar and the genre badges keep their own colours, and the dex number
+  sits after the Pokémon's name. The Pokémon type badge is gone.
 - **Fixed:** the screen showed every colour inverted (the panel's IPS flag is on now).
 - **Changed:** one type scale on the music screen (VT323): the song and the verse large, the artist, playlist,
   Pokémon and time one step down; a long verse takes two rows instead of shrinking. Japanese, Chinese and
