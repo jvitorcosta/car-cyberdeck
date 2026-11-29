@@ -17,8 +17,9 @@ using fs::File;   // JPEGDEC.h names the global File, which this core's FS.h may
 namespace opening {
 namespace {
 int s_ox = 0, s_oy = 0;   // where the running video's frames go: centred on the panel
-// Percent of the clips' level, as the black deck plays them (its INTRO_VOLUME for the videos).
-constexpr int VIDEO_VOLUME = 50, GREETING_VOLUME = 100;
+// Percent of the clips' level. The videos play 6 dB under the black deck's INTRO_VOLUME: this
+// amplifier (NS4168, fixed gain) and speaker distort at that one.
+constexpr int VIDEO_VOLUME = 25, GREETING_VOLUME = 50;
 
 int draw(JPEGDRAW* d) {
     panel::gfx().draw16bitBeRGBBitmap(static_cast<int16_t>(s_ox + d->x), static_cast<int16_t>(s_oy + d->y),
