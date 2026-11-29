@@ -86,8 +86,9 @@ Two pull requests, in this order, so the car always has an opening.
   the board shows clipped starts), replacing `pokedeck/audio/speaker`. The half level lives in one
   place and covers every clip.
 - Files: `tools/sd_media.py` already copies the black deck's media. It also copies the new wide
-  montage and `greeting_default.pcm` (the chime the black deck has built in for when there is no
-  `greeting.pcm`). A missing file leaves out its part, as on the black deck.
+  montage. The chime the black deck has built in for when there is no `greeting.pcm`
+  (`greeting_default.pcm`) is built into the Pokédeck too. A missing file leaves out its part, as on
+  the black deck.
 - Montage: `tools/gen_montage.py --wide` builds `montage_wide.bin` (480x272) from the same photos or
   cartoon stills, the logo card included. Without it the deck shows the 320x240 `montage.bin`
   centred.
