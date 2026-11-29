@@ -118,6 +118,29 @@ class Cartoon(unittest.TestCase):
             gm.cartoon_still(tempfile.mkdtemp(), "02-front-close")
 
 
+class Wide(unittest.TestCase):
+    # The Pokedeck's 480x272: every window cut from a still keeps that shape and stays inside it.
+    def test_cartoon_box_keeps_the_panels_shape(self):
+        for w, h in ((483, 866), (572, 1024), (1600, 900)):
+            x0, y0, x1, y1 = gm.cartoon_box(w, h, 0.5, 1.0, 0.0, size=gm.WIDE_SIZE)
+            self.assertAlmostEqual((x1 - x0) / (y1 - y0), 480 / 272)
+            self.assertTrue(0 <= x0 < x1 <= w + 1e-9 and 0 <= y0 < y1 <= h + 1e-9)
+
+    def test_wide_output_beside_the_black_decks(self):
+        self.assertEqual(os.path.basename(gm.out_path(True)), "montage_wide.bin")
+        self.assertEqual(os.path.basename(gm.out_path(False)), "montage.bin")
+
+    def test_photo_shot_filter_makes_the_asked_size(self):
+        self.assertIn(":s=480x272:", gm.shot_filter(282, 655, 556, 0.87, 11, 0.005, -1, False, size=gm.WIDE_SIZE))
+        self.assertIn(":s=320x240:", gm.shot_filter(282, 655, 556, 0.87, 11, 0.005, -1, False))
+
+    # The logo card scales with the frame's height, so it fits the shorter-for-its-width panel.
+    def test_end_card_fits_the_wide_frame(self):
+        f = gm.end_filter(100, 40, 0, 0, size=gm.WIDE_SIZE)
+        self.assertIn("drawbox=x=0:y=0:w=480:h=272", f)
+        self.assertIn("scale=%d:-1" % round(gm.END_LOGO_W * 272 / 240), f)
+
+
 class EndCard(unittest.TestCase):
     def test_caption_in_red_under_a_raised_logo(self):
         f = gm.end_filter(100, 40, 0, 0, text="POWERED BY HONDA")

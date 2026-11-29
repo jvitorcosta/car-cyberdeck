@@ -12,6 +12,12 @@ def put(folder, name, blob):
         f.write(blob)
 
 
+class Wide(unittest.TestCase):
+    def test_card_copy_has_the_wide_montage(self):
+        self.assertIn("montage_wide.bin", sd_media.WIDE)
+        self.assertEqual(sd_media.MAGICS["montage_wide.bin"], b"MTG1")
+
+
 class CopyMedia(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
