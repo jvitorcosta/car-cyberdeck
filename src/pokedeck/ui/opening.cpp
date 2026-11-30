@@ -120,12 +120,14 @@ void waitSound() {
     }
 }
 
-// The montage start sound over what the panel shows (the video's last frame), then the logo card
-// with its sound, lit until the sound is about over (util/pokedeck/logocard). Without the card's
-// file or a decoder, the two sounds on a black panel.
-void logoScene(JPEGDEC* jpeg, bool screen) {
-    greeting::playOpener();
-    waitSound();
+// After a video, the montage start sound over what the panel shows (its last frame); then the logo
+// card with its sound, lit until the sound is about over (util/pokedeck/logocard). Without the
+// card's file or a decoder, the sounds on a black panel.
+void logoScene(JPEGDEC* jpeg, bool screen, bool afterVideo) {
+    if (afterVideo) {
+        greeting::playOpener();
+        waitSound();
+    }
     const bool card = jpeg && parse(bootpick::logoFile());
     if (!card) Serial.println("[logo] none on the card");
     if (screen) panel::gfx().fillScreen(BLACK);   // around a smaller card, not the video's last frame
@@ -155,7 +157,8 @@ void play(const bootpick::Plan& plan, bool screen, bool (*online)()) {
     void* mem = screen ? heap_caps_malloc(sizeof(JPEGDEC), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : nullptr;
     if (screen && !mem) mem = heap_caps_malloc(sizeof(JPEGDEC), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     JPEGDEC* jpeg = mem ? new (mem) JPEGDEC() : nullptr;
-    if (plan.opening >= 0 && parse(plan.video)) {
+    const bool hasVideo = plan.opening >= 0 && parse(plan.video);
+    if (hasVideo) {
         video(jpeg, static_cast<intropick::Opening>(plan.opening), online);
     } else {
         if (plan.opening >= 0) Serial.println("[intro] the video didn't load");
@@ -163,7 +166,7 @@ void play(const bootpick::Plan& plan, bool screen, bool (*online)()) {
         greeting::play();
     }
     waitSound();
-    logoScene(jpeg, screen);
+    logoScene(jpeg, screen, hasVideo);
     waitSound();   // the sound's buffers are gone before the screen and Spotify ask for memory
     montage::parse(nullptr, 0);
     if (jpeg) jpeg->~JPEGDEC();
