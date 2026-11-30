@@ -11,10 +11,10 @@ using fs::File;   // JPEGDEC.h names the global File, which this core's FS.h may
 #include "../../common/core/watchdog.h"
 #include "../../black/audio/greeting.h"
 #include "../../black/ui/montage.h"
-#include "../../util/black/bootanim.h"
 #include "../../util/black/introclock.h"
 #include "../../util/black/intropick.h"
 #include "../../util/black/termblend.h"
+#include "../../util/pokedeck/logocard.h"
 
 namespace opening {
 namespace {
@@ -111,39 +111,6 @@ void video(JPEGDEC* jpeg, intropick::Opening o, bool (*online)()) {
     term::end();
 }
 
-// The montage with its start sound and the logo's, timed as the black deck's scene (util/bootanim).
-void montageScene(JPEGDEC& jpeg) {
-    if (!parse(bootpick::montageFile())) {
-        Serial.println("[montage] none on the card");
-        return;
-    }
-    const int count = montage::count(), fps = montage::fps();
-    panel::gfx().fillScreen(BLACK);   // around a smaller montage, not the video's last frame
-    const int finaleAt = greeting::finaleMs()
-                             ? bootanim::finaleStartFrame(count, fps, greeting::finaleMs(), bootanim::SOUND_LEAD_MS)
-                             : -1;
-    if (bootanim::openerFits(finaleAt, fps, greeting::openerMs())) greeting::playOpener();
-    bool finaleStarted = false;
-    const uint32_t t0 = millis();
-    int shown = -1, drawn = 0;
-    for (;;) {
-        watchdog::feed();
-        const int i = bootanim::montageFrame(bootanim::BRAKE_MS + (millis() - t0), fps, count);
-        if (i >= count) break;
-        if (i >= 0 && i != shown) {
-            if (!finaleStarted && finaleAt >= 0 && i >= finaleAt) {
-                greeting::playFinale();
-                finaleStarted = true;
-            }
-            if (show(jpeg, i)) ++drawn;
-            shown = i;
-        }
-        delay(2);
-    }
-    Serial.printf("[montage] %d of %d frames in %lu ms\n", drawn, count,
-                  static_cast<unsigned long>(millis() - t0));
-}
-
 // Until every clip cued has played out: their samples are freed after the opening. A clip always
 // ends (the output's writes are bounded).
 void waitSound() {
@@ -151,6 +118,34 @@ void waitSound() {
         watchdog::feed();
         delay(10);
     }
+}
+
+// The montage start sound over what the panel shows (the video's last frame), then the logo card
+// with its sound, lit until the sound is about over (util/pokedeck/logocard). Without the card's
+// file or a decoder, the two sounds on a black panel.
+void logoScene(JPEGDEC* jpeg, bool screen) {
+    greeting::playOpener();
+    waitSound();
+    const bool card = jpeg && parse(bootpick::logoFile());
+    if (!card) Serial.println("[logo] none on the card");
+    if (screen) panel::gfx().fillScreen(BLACK);   // around a smaller card, not the video's last frame
+    greeting::playFinale();
+    if (!card) return;
+    const int count = montage::count(), fps = montage::fps();
+    const uint32_t soundMs = greeting::finaleMs(), t0 = millis();
+    int shown = -1, drawn = 0;
+    for (;;) {
+        watchdog::feed();
+        const int i = logocard::frame(millis() - t0, fps, count, soundMs);
+        if (i >= count) break;
+        if (i != shown) {
+            if (show(*jpeg, i)) ++drawn;
+            shown = i;
+        }
+        delay(2);
+    }
+    Serial.printf("[logo] %d of %d frames in %lu ms\n", drawn, count,
+                  static_cast<unsigned long>(millis() - t0));
 }
 }  // namespace
 
@@ -168,7 +163,7 @@ void play(const bootpick::Plan& plan, bool screen, bool (*online)()) {
         greeting::play();
     }
     waitSound();
-    if (jpeg) montageScene(*jpeg);
+    logoScene(jpeg, screen);
     waitSound();   // the sound's buffers are gone before the screen and Spotify ask for memory
     montage::parse(nullptr, 0);
     if (jpeg) jpeg->~JPEGDEC();

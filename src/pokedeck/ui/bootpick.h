@@ -11,8 +11,8 @@ Plan choose();
 // Picks the sounds from what was read. Call it once the card is unmounted: greeting:: looks its
 // files up once, and would otherwise read from the card every sound it knows.
 void pickSounds();
-// The montage's file this boot (montage_wide.bin, else the black deck's montage.bin).
-const char* montageFile();
+// The logo card's file (logo_wide.bin), as read; nullptr without one.
+const char* logoFile();
 // Frees them, once nothing plays or draws them. greeting:: must not be used afterwards.
 void release();
 }
