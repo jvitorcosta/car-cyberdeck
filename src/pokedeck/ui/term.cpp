@@ -17,6 +17,7 @@ bool begin(bool (*online)()) {
     s_sprite->setColorDepth(16);
     s_px = static_cast<const uint16_t*>(s_sprite->createSprite(bootterm::W, bootterm::H));
     if (!s_px) end();
+    else s_sprite->setTextFont(1);   // clears the free font pointer, which TFT_eSPI never initialises
     return s_px != nullptr;
 }
 
