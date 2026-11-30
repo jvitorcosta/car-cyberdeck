@@ -1,10 +1,8 @@
 // The black deck's audio output (black/audio/sink.h) on the Pokédeck's NS4168 I2S amplifier: no
-// codec, no enable pin and no wake wait. The level is halved here, for every clip (util/pokedeck/
-// halflevel).
+// codec, no enable pin and no wake wait. Samples go out at their own level, mono on both channels.
 #include <Arduino.h>
 #include <driver/i2s.h>
 #include "../../black/audio/sink.h"
-#include "../../util/pokedeck/halflevel.h"
 
 namespace audiosink {
 
@@ -54,7 +52,7 @@ bool open(int clipRate) {
 void write(const int16_t* s, size_t n) {
     while (n && s_open) {
         const size_t k = n < CHUNK ? n : CHUNK;
-        halflevel::stereo(s, k, s_buf);
+        for (size_t i = 0; i < k; ++i) s_buf[2 * i] = s_buf[2 * i + 1] = s[i];
         size_t written = 0;
         // Bounded: a driver that stops taking samples ends the clip instead of hanging the boot.
         if (i2s_write(PORT, s_buf, k * 2 * sizeof(int16_t), &written, pdMS_TO_TICKS(1000)) != ESP_OK || !written) {

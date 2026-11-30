@@ -436,7 +436,7 @@ up; plays the WiFi chime, then the montage start sound over that frame; then the
 (`logo_wide.bin` from `gen_montage.py --logo`, red on black) with the logo sound, its last lit frame
 held while the sound runs longer than the card (`util/pokedeck/logocard`). The sounds
 are the black deck's player (`black/audio/greeting`) on this amplifier (`pokedeck/audio`, the NS4168,
-no wake wait), every clip at half level (`util/pokedeck/halflevel`). Without a video it plays the
+no wake wait), at the black deck's digital level. Without a video it plays the
 greeting and the logo with no wait; without a card, the built-in chime alone.
 
 ## Between the devices

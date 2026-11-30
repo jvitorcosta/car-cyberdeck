@@ -1,7 +1,9 @@
 # Two intros: the montage on the black deck, videos on the Pokédeck
 
 2026-11-30. Changes `2026-11-29-pokedeck-full-intro-design.md`: its "everything on the Pokédeck,
-nothing on the black deck" is replaced by what is below. Its other constraints stand.
+nothing on the black deck" is replaced by what is below. Its other constraints stand, except the
+sound level: the owner found 6 dB under too quiet and chose the black deck's digital level again,
+knowing the speaker distorted at it.
 
 ## Intent
 
