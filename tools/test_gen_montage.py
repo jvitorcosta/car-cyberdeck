@@ -156,5 +156,28 @@ class EndCard(unittest.TestCase):
         self.assertIn("(H-h)/2-6", f)
 
 
+class DarkCard(unittest.TestCase):
+    # The art becomes a mask (so opaque dark-on-white art works too), drawn in red on black; both
+    # fades are to and from black.
+    def test_end_card_is_red_on_black(self):
+        f = gm.end_filter(100, 40, 0, 0)
+        self.assertIn("negate", f)
+        self.assertIn("colorchannelmixer", f)
+        self.assertTrue(gm.ground((320, 240)).startswith("color=black:s=320x240:"))
+        self.assertNotIn(":color=white", f)
+        self.assertIn("color=%s" % gm.END_RED, f)   # the frame
+
+    def test_the_montage_fades_into_black(self):
+        self.assertEqual(gm.END_BG, "black")
+
+    def test_logo_only_output(self):
+        self.assertEqual(os.path.basename(gm.logo_path()), "logo_wide.bin")
+
+    def test_logo_only_needs_the_art(self):
+        import tempfile
+        with self.assertRaises(SystemExit):
+            gm.build_logo(tempfile.mkdtemp())
+
+
 if __name__ == "__main__":
     unittest.main()

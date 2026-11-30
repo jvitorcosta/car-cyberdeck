@@ -1,8 +1,11 @@
 """Build data/montage.bin: the boot scene's photo montage from the owner's photos
 (docs/superpowers/specs/2026-10-09-boot-scene-v3-design.md, section 4): ~5 s of photos, then the
-end card, the POWERED BY HONDA logo (spec 2026-10-19-random-intro: every boot opening ends with it).
+end card, the POWERED BY HONDA logo (spec 2026-10-19-random-intro: every boot opening ends with it),
+in red on black (spec 2026-11-30-two-intros).
 Run: python tools/gen_montage.py [photo dir]      (default: montage-photos/)
      python tools/gen_montage.py montage-photos/cartoon2d --cartoon   (2D cartoon stills, see CARTOON_SHOTS)
+     python tools/gen_montage.py montage-photos/cartoon2d --logo      (the end card alone: the Pokedeck's
+                                                                       data/logo_wide.bin)
 The photos and data/montage.bin are git-ignored (they show the number plate). Needs ffmpeg.
 
 Format (little-endian): "MTG1", u16 count, u16 fps, count x (u32 offset, u32 size), then the
@@ -23,6 +26,10 @@ SIZE, WIDE_SIZE = (320, 240), (480, 272)    # the black deck's screen, the Poked
 
 def out_path(wide):
     return os.path.join(ROOT, "data", "montage_wide.bin" if wide else "montage.bin")
+
+
+def logo_path():
+    return os.path.join(ROOT, "data", "logo_wide.bin")
 
 
 def canvas_h(size):
@@ -46,12 +53,17 @@ CLIPS = {"07-right-wide-turning": (0.6, 22), "02-front-close": (0.4, 20),
 # Optional wink: a clip frame with one eye closed, clips/<stem>-wink.png (same size as the clip). The shot
 # then plays the clip's first open-eye frames, holds the last one, shows the wink, and holds open again.
 WINK = {"06-headlight-detail": (8, 4, 5)}                  # frames: from the clip, held, winking
-# Optional end card: this logo (git-ignored with the photos) centred on white with a thin red frame.
-# The last photo fades to white, the logo fades in, holds, then everything fades to black.
+# Optional end card: this logo (git-ignored with the photos) in red on black, centred in a thin red
+# frame. The last photo fades to black, the logo fades in, holds, then fades out again.
 END_LOGO = "honda-logo.png"
 END_LOGO_W, END_BORDER, END_RED = 296, 4, "0xE2001A"
+END_BG = "black"                           # the card's ground, and what the last photo fades into
+# The art (dark on white or transparent) as a mask: its strokes (grey 229 once inverted) to full, the
+# near-white ground to 0; then the mask in END_RED.
+END_INK = ("format=gray,negate,lut=c0='clip((val-4)*255/220,0,255)',format=rgb24,"
+           "colorchannelmixer=rr=%.4f:gg=%.4f:bb=%.4f" % tuple(int(END_RED[i:i + 2], 16) / 255 for i in (2, 4, 6)))
 END_IN, END_HOLD, END_OUT = 4, 16, 5                        # frames (the held frames share one JPEG)
-END_Q = 2      # q 8 left grey specks around the black letters on white (photos hide them)
+END_Q = 2      # q 8 left specks around the letters on a flat ground (photos hide them)
 # A red caption under the logo; "" = none (the owner's logo art already reads "POWERED by HONDA").
 END_TEXT, END_TEXT_SIZE = "", 15
 END_FONT = "C\\:/Windows/Fonts/arialbd.ttf"                 # ffmpeg drawtext path (Windows)
@@ -125,19 +137,24 @@ def photo_frames():
 
 
 def end_filter(cw, ch, x0, y0, w=1, h=1, text=None, size=SIZE):
-    """The end card: the logo (w x h source, cropped cw x ch at x0, y0) on white, the red frame,
+    """The end card: the logo (w x h source, cropped cw x ch at x0, y0) in red over input 1, the red frame,
     with a caption (text, default END_TEXT) in the frame's red the logo is raised for it, the fades."""
     text = END_TEXT if text is None else text
     flat = "color=white:s=%dx%d[w];[w][0]overlay=shortest=1" % (w, h)
     caption = ("drawtext=fontfile='%s':text='%s':fontsize=%d:fontcolor=%s:x=(w-text_w)/2:y=h-46,"
                % (END_FONT, text, END_TEXT_SIZE, END_RED)) if text else ""
     k = size[1] / 240.0                  # the logo and its frame follow the height
-    return (flat + ",crop=%d:%d:%d:%d,scale=%d:-1:flags=area[l];[1][l]overlay=(W-w)/2:(H-h)/2-%d,"
+    return (flat + ",crop=%d:%d:%d:%d,scale=%d:-1:flags=area,%s[l];[1][l]overlay=(W-w)/2:(H-h)/2-%d,"
             "drawbox=x=0:y=0:w=%d:h=%d:color=%s:t=%d,%s"
-            "fade=t=in:s=0:n=%d:color=white,fade=t=out:s=%d:n=%d,format=yuvj420p"
-            % (cw, ch, x0, y0, round(END_LOGO_W * k), round((16 if text else 6) * k), size[0], size[1], END_RED,
+            "fade=t=in:s=0:n=%d,fade=t=out:s=%d:n=%d,format=yuvj420p"
+            % (cw, ch, x0, y0, round(END_LOGO_W * k), END_INK, round((16 if text else 6) * k), size[0], size[1], END_RED,
                round(END_BORDER * k), caption,
                END_IN, END_IN + END_HOLD, END_OUT - 1))
+
+
+def ground(size):
+    """The end card's background, as an ffmpeg source."""
+    return "color=%s:s=%dx%d:r=%d" % (END_BG, size[0], size[1], FPS)
 
 
 def end_card(photos, tmp, size=SIZE):
@@ -159,10 +176,24 @@ def end_card(photos, tmp, size=SIZE):
         return []
     x0, y0 = cols[0], rows[0]
     n = END_IN + END_HOLD + END_OUT
-    ffmpeg(["-i", src, "-f", "lavfi", "-i", "color=white:s=%dx%d:r=%d" % (size[0], size[1], FPS), "-filter_complex",
+    ffmpeg(["-i", src, "-f", "lavfi", "-i", ground(size), "-filter_complex",
             end_filter(cols[-1] - x0 + 1, rows[-1] - y0 + 1, x0, y0, w, h, size=size),
             "-frames:v", str(n), "-q:v", str(END_Q), os.path.join(tmp, "e%03d.jpg")])
     return [open(f, "rb").read() for f in sorted(glob.glob(os.path.join(tmp, "e*.jpg")))]
+
+
+def build_logo(photos):
+    """The end card alone, at the Pokedeck's size; stops without the logo art."""
+    if not os.path.isfile(os.path.join(photos, END_LOGO)):
+        sys.exit("gen_montage: missing logo %s" % os.path.join(photos, END_LOGO))
+    tmp = tempfile.mkdtemp(prefix="montage_")
+    try:
+        frames = end_card(photos, tmp, WIDE_SIZE)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if not frames:
+        sys.exit("gen_montage: the logo %s is blank" % END_LOGO)
+    return frames
 
 
 def build(photos, size=SIZE):
@@ -184,8 +215,7 @@ def build(photos, size=SIZE):
                       "%sscale=640:-1,crop=640:%d:0:%d,%s,zoompan=z='1.0+%s*on':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':"
                       "d=%d:s=%dx%d:fps=%d,vignette=PI/8,fade=t=out:st=%.1f:d=0.6:color=%s,format=yuv420p"
                       % ("fps=%d," % FPS if moving else "", canvas_h(size), y + (480 - canvas_h(size)) // 2, GRADE, rate,
-                         1 if moving else n, size[0], size[1], FPS, n / FPS - 0.6,
-                         "white" if os.path.isfile(os.path.join(photos, END_LOGO)) else "black"),
+                         1 if moving else n, size[0], size[1], FPS, n / FPS - 0.6, END_BG),
                       "-frames:v", str(n), "-c:v", "libx264", "-crf", "14", out])
         clips.append((out, n))
         inputs, graph, last, t = [], "", "[0]", clips[0][1] / FPS - XFADE / FPS
@@ -215,7 +245,7 @@ CARTOON_SHOTS = [("07-right-wide-turning", 22, 0.497, 1.03, 1.09, -0.021),
                  ("04-left-closer", 20, 0.577, 1.03, 1.10, 0.017),
                  ("06-headlight-detail", 28, 0.416, 1.00, 1.06, 0.0)]
 CARTOON_WINK = ("06-headlight-detail", 12, 5)     # shot, first wink frame, wink frames (as #56)
-CARTOON_FADE_IN, CARTOON_FADE_OUT = 8, 6          # frames: from black at the start, to white at the end
+CARTOON_FADE_IN, CARTOON_FADE_OUT = 8, 6          # frames: from black at the start, to black at the end
 # sparkle radius (deck px) from the frame before the wink to the frame after it, and where it sits
 SPARKLE = [10, 22, 30, 24, 16, 10, 5]
 SPARKLE_AT, SPARKLE_SMALL_AT = (0.47, 0.66), (0.33, 0.71)
@@ -300,14 +330,14 @@ def build_cartoon(photos, size=SIZE):
     seq = shots[0]
     for s in shots[1:]:
         seq = seq[:-XFADE] + [Image.blend(seq[-XFADE + j], s[j], (j + 1) / (XFADE + 1)) for j in range(XFADE)] + s[XFADE:]
-    black, white = Image.new("RGB", (W, H)), Image.new("RGB", (W, H), (255, 255, 255))
+    black = Image.new("RGB", (W, H), END_BG)
     tmp = tempfile.mkdtemp(prefix="montage_")
     try:
         for i, f in enumerate(seq):
             if i < CARTOON_FADE_IN:
                 f = Image.blend(black, f, i / CARTOON_FADE_IN)
             if i >= len(seq) - CARTOON_FADE_OUT:
-                f = Image.blend(f, white, (i - (len(seq) - CARTOON_FADE_OUT) + 1) / CARTOON_FADE_OUT)
+                f = Image.blend(f, black, (i - (len(seq) - CARTOON_FADE_OUT) + 1) / CARTOON_FADE_OUT)
             f.resize(size, Image.LANCZOS).save(os.path.join(tmp, "p%03d.png" % i))
         ffmpeg(["-i", os.path.join(tmp, "p%03d.png"), "-q:v", str(CARTOON_Q), "-pix_fmt", "yuvj420p", os.path.join(tmp, "f%03d.jpg")])
         frames = [open(f, "rb").read() for f in sorted(glob.glob(os.path.join(tmp, "f*.jpg")))]
@@ -329,12 +359,15 @@ def pack(frames):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a not in ("--cartoon", "--wide")]
+    args = [a for a in sys.argv[1:] if a not in ("--cartoon", "--wide", "--logo")]
     photos = args[0] if args else os.path.join(ROOT, "montage-photos")
     wide = "--wide" in sys.argv[1:]
     size = WIDE_SIZE if wide else SIZE
-    blob = pack((build_cartoon if "--cartoon" in sys.argv[1:] else build)(photos, size))
-    out = out_path(wide)
+    if "--logo" in sys.argv[1:]:
+        blob, out = pack(build_logo(photos)), logo_path()
+    else:
+        blob = pack((build_cartoon if "--cartoon" in sys.argv[1:] else build)(photos, size))
+        out = out_path(wide)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "wb") as f:
         f.write(blob)
