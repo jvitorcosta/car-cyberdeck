@@ -1,13 +1,13 @@
-// The black deck's media:: interface (black/core/media.h) over the SD card, for the screen code
-// that asks for its fonts by name: a file is read into PSRAM the first time and kept. The card must
-// be mounted at that first ask (the boot asks for what the screens need while it is).
+// blobs.h: a file is read into PSRAM the first time it's asked for and kept until forgotten. The card
+// must be mounted at that first ask: the boot reads the opening's files ahead (preload) and the
+// screens' fonts while it is.
 #include <cstring>
+#include "blobs.h"
 #include "sdcard.h"
-#include "../../black/core/media.h"
 
 namespace media {
 namespace {
-constexpr int MAX_KEPT = 8;
+constexpr int MAX_KEPT = 20;   // an opening's dozen files and the two fonts
 struct Kept {
     char name[24];
     sdcard::Blob blob;
@@ -28,5 +28,16 @@ Blob get(const char* name) {
     s_kept[s_count].blob = b;
     ++s_count;
     return {b.data, b.size};
+}
+
+bool preload(const char* name) { return get(name).data != nullptr; }
+
+void forget(const char* name) {
+    for (int i = 0; i < s_count; ++i) {
+        if (strcmp(s_kept[i].name, name) != 0) continue;
+        sdcard::release(s_kept[i].blob);
+        s_kept[i] = s_kept[--s_count];
+        return;
+    }
 }
 }  // namespace media
