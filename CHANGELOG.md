@@ -7,9 +7,12 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 
 ### Pokédeck
 - **Added:** the boot opening goes on after the video as on the black deck: the boot terminal types over
-  it, the last frame holds until WiFi is up, the WiFi chime, then the montage with its two sounds, ending
-  in the Honda logo. `gen_montage.py --wide` builds the montage at 480x272; `sd_media.py` copies it. The
-  night drives aren't there yet.
+  it, the last frame holds until WiFi is up, the WiFi chime, the montage start sound over that frame, then
+  the Honda logo card with its sound. No photo montage: that stays the black deck's.
+  `gen_montage.py --logo` builds the card (`logo_wide.bin`); `sd_media.py` copies it. The night drives
+  aren't there yet.
+- **Changed:** the Honda logo card is red on black (it was black on white), and the montage fades to
+  black into it. The black deck shows it once its montage is rebuilt and uploaded.
 - **Fixed:** the boot opening's sound distorted on the Pokédeck's speaker: its videos play 6 dB quieter than
   on the black deck.
 - **Added:** karaoke, switched by the yellow deck's KARAOKE as on the black deck: the lyrics large across

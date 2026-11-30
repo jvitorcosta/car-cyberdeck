@@ -4,7 +4,8 @@
   python tools/sd_media.py E:\\ --data <folder>  (the media from another checkout)
 
 Copies the files the black deck packs into its media partition (pack_media.FILES) and the
-Pokédeck's full-screen intros and montage (WIDE), skipping those already on the card unchanged. Writes nothing else: no other file on the card is touched, and the
+Pokédeck's full-screen intros and logo card (WIDE), skipping those already on the card unchanged.
+Writes nothing else: no other file on the card is touched, and the
 card is never formatted (it must be FAT32). Refuses the whole copy when any file is a stand-in
 (tools/media_sizes.py placeholders) or lacks its header.
 """
@@ -16,9 +17,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pack_media as pm  # noqa: E402
 
 FOLDER = "cardeck"   # src/pokedeck/media/sdcard.cpp reads from here
-# The Pokédeck's own full-screen intros (gen_intro.py and gen_montage.py --wide); the black deck never packs them.
-WIDE = ["intro_wide.bin", "intro_wide.pcm", "max_wide.bin", "max_wide.pcm", "montage_wide.bin"]
-MAGICS = {"intro_wide.bin": b"MTG1", "max_wide.bin": b"MTG1", "montage_wide.bin": b"MTG1"}
+# The Pokédeck's own full-screen intros (gen_intro.py --wide) and logo card (gen_montage.py --logo);
+# the black deck never packs them.
+WIDE = ["intro_wide.bin", "intro_wide.pcm", "max_wide.bin", "max_wide.pcm", "logo_wide.bin"]
+MAGICS = {"intro_wide.bin": b"MTG1", "max_wide.bin": b"MTG1", "logo_wide.bin": b"MTG1"}
 
 
 class Refused(Exception):

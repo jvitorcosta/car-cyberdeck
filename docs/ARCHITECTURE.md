@@ -424,19 +424,20 @@ its updates listen on port 3233 so neither deck's firmware lands on the other; r
 on the card is touched), and the deck reads a file whole into PSRAM when it needs it, never writing
 to the card.
 
-**The boot opening** (`pokedeck/ui`): the black deck's, its videos and montage so far (the drives
-aren't ported). `bootpick` picks as the black deck does (`intropick::video`, never last boot's, NVS
+**The boot opening** (`pokedeck/ui`): the black deck's videos, then the logo card; no photo montage,
+and the drives aren't ported. `bootpick` picks as the black deck does (`intropick::video`, never last boot's, NVS
 `boot`/`last`; the sound rosters through `soundpick`), reads every file the opening plays into PSRAM
 (`media::preload`) and the card is unmounted before anything plays, so Spotify logs in with the heap
 the mount held. `opening` plays `intro.pcm` or `max.pcm` with its video (full screen from
 `intro_wide.bin` / `max_wide.bin`, 480x272 from `gen_intro.py --wide`, else the black deck's 320x240
 centred) by the clock of the sound (`util/black/introclock`, `black/ui/montage`'s MTG1), the black
 deck's boot terminal typing over it (`term`, `black/ui/bootterm`); holds the last frame until WiFi is
-up; plays the WiFi chime; then the montage (`montage_wide.bin` from `gen_montage.py --wide`, else
-`montage.bin` centred) with the opener and the logo sound (`util/black/bootanim`'s timing). The sounds
+up; plays the WiFi chime, then the montage start sound over that frame; then the logo card
+(`logo_wide.bin` from `gen_montage.py --logo`, red on black) with the logo sound, its last lit frame
+held while the sound runs longer than the card (`util/pokedeck/logocard`). The sounds
 are the black deck's player (`black/audio/greeting`) on this amplifier (`pokedeck/audio`, the NS4168,
 no wake wait), every clip at half level (`util/pokedeck/halflevel`). Without a video it plays the
-greeting and the montage with no wait; without a card, the built-in chime alone.
+greeting and the logo with no wait; without a card, the built-in chime alone.
 
 ## Between the devices
 
