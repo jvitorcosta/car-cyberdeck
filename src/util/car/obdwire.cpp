@@ -35,6 +35,13 @@ float freshOr(Pid p, const float* value, const bool* have, const uint32_t* atMs,
 }
 }  // namespace
 
+float freshKml(float kml, obdplan::Link link, const bool* have, const uint32_t* atMs, uint32_t nowMs) {
+    const auto fresh = [&](Pid p) {
+        return have[(int)p] && nowMs - atMs[(int)p] < obdplan::staleAfterMs(p);
+    };
+    return link == obdplan::Link::Live && (fresh(Pid::Maf) || fresh(Pid::Map)) ? kml : NAN;
+}
+
 size_t encode(const Live& l, char* out, size_t n) {
     if (!out || n == 0) return 0;
     out[0] = '\0';

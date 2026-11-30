@@ -1,7 +1,13 @@
 # Polling budget and latency over BLE
 
-**Nothing here is measured on the City with the Vgate yet.** The first run should log the
-round-trip of `010C` (send → `>`) over a minute of driving; put the number in this file.
+**Nothing here is measured on the City with the Vgate yet.** The deck logs it every 10 s
+(`util/car/obdstats`), over USB serial:
+
+    [obd] rate 10.0s 59 req 5.9/s reply 152/410ms fail 0 | n/gap ms: rpm 19/700 kmh 19/700 ...
+
+(an example, not a measurement): requests a second, the average / longest reply wait, requests with
+no usable answer, then per value the readings in the window and the longest it went without one.
+Put the numbers from the first drive in this file.
 
 ## Where the time goes (one mode 01 request)
 

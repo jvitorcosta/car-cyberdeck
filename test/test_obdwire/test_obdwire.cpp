@@ -186,6 +186,26 @@ void test_from_readings_across_millis_wrap() {
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 800.0f, l.rpm);
 }
 
+// KM/L is stepped once per air reading: it counts only while the link is live and one is still fresh.
+void test_fresh_kml_needs_a_live_link_and_a_fresh_air_reading() {
+    constexpr int N = (int)Pid::COUNT;
+    bool have[N] = {};
+    uint32_t atMs[N] = {};
+    const uint32_t now = 100000;
+    TEST_ASSERT_TRUE(std::isnan(obdwire::freshKml(12.4f, Link::Live, have, atMs, now)));   // no air yet
+    have[(int)Pid::Maf] = true;
+    atMs[(int)Pid::Maf] = now - (obdplan::STALE_FAST_MS - 1);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 12.4f, obdwire::freshKml(12.4f, Link::Live, have, atMs, now));
+    TEST_ASSERT_TRUE(std::isnan(obdwire::freshKml(12.4f, Link::NoEngine, have, atMs, now)));   // engine off
+    TEST_ASSERT_TRUE(std::isnan(obdwire::freshKml(12.4f, Link::Off, have, atMs, now)));        // link gone
+    TEST_ASSERT_TRUE(std::isnan(obdwire::freshKml(12.4f, Link::Connecting, have, atMs, now)));
+    atMs[(int)Pid::Maf] = now - obdplan::STALE_FAST_MS;                                         // air stopped
+    TEST_ASSERT_TRUE(std::isnan(obdwire::freshKml(12.4f, Link::Live, have, atMs, now)));
+    have[(int)Pid::Map] = true;                                                                 // speed-density
+    atMs[(int)Pid::Map] = now - 100;
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 12.4f, obdwire::freshKml(12.4f, Link::Live, have, atMs, now));
+}
+
 void test_seq_moves_only_with_a_new_reading() {
     constexpr int N = (int)Pid::COUNT;
     bool have[N] = {};
@@ -219,6 +239,7 @@ int main() {
     RUN_TEST(test_slot_folds_the_extended_temperatures);
     RUN_TEST(test_from_readings_takes_fresh_values_only);
     RUN_TEST(test_from_readings_across_millis_wrap);
+    RUN_TEST(test_fresh_kml_needs_a_live_link_and_a_fresh_air_reading);
     RUN_TEST(test_seq_moves_only_with_a_new_reading);
     return UNITY_END();
 }
