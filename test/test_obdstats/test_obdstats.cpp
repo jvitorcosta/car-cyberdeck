@@ -32,6 +32,17 @@ void test_line_has_rate_reply_time_failures_counts_and_worst_gap() {
         out);
 }
 
+// ATRV is the adapter's own answer, no car round trip: a request, but not part of "reply".
+void test_the_battery_is_left_out_of_the_reply_time() {
+    obdstats::Window w;
+    w.start(0);
+    w.add(Pid::Rpm, Reply::Ok, 200, 1000);
+    w.add(Pid::Battery, Reply::Ok, 20, 1100);
+    char out[obdstats::LINE];
+    w.line(out, sizeof out, 10000);
+    TEST_ASSERT_NOT_NULL(strstr(out, "2 req 0.2/s reply 200/200ms fail 0"));
+}
+
 void test_the_next_window_starts_empty_but_remembers_the_last_reading() {
     obdstats::Window w;
     w.start(0);
@@ -70,6 +81,7 @@ int main() {
     UNITY_BEGIN();
     RUN_TEST(test_due_every_period_from_start);
     RUN_TEST(test_line_has_rate_reply_time_failures_counts_and_worst_gap);
+    RUN_TEST(test_the_battery_is_left_out_of_the_reply_time);
     RUN_TEST(test_the_next_window_starts_empty_but_remembers_the_last_reading);
     RUN_TEST(test_start_forgets_the_last_link);
     RUN_TEST(test_across_the_millis_wrap_and_a_short_buffer);

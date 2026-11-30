@@ -575,8 +575,7 @@ void session() {
         rate.add(p, r, gotAt - askedAt, gotAt);
         if (rate.due(gotAt)) {
             rate.line(rateLine, sizeof rateLine, gotAt);
-            Serial.printf("[obd] rate %s
-", rateLine);
+            Serial.printf("[obd] rate %s\n", rateLine);
         }
         if (!scanned && l == Link::Live) {         // once
             scanned = true;

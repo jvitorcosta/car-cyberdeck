@@ -5,9 +5,11 @@
 
     [obd] rate 10.0s 59 req 5.9/s reply 152/410ms fail 0 | n/gap ms: rpm 19/700 kmh 19/700 ...
 
-(an example, not a measurement): requests a second, the average / longest reply wait, requests with
-no usable answer, then per value the readings in the window and the longest it went without one.
-Put the numbers from the first drive in this file.
+(an example, not a measurement): requests a second, the average / longest wait for the car's answer
+(`ATRV` left out), requests with no usable answer, then per value the readings in the window and the
+longest it went without one. Read a window with the engine already running and `fail 0`: the first
+one holds the `SEARCHING...` reply, and after a timeout the next wait includes the late reply's
+drain (up to 2 s). Put those numbers from the first drive in this file.
 
 ## Where the time goes (one mode 01 request)
 

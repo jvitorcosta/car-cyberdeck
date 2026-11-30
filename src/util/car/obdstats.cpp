@@ -28,8 +28,11 @@ void Window::start(uint32_t nowMs) {
 
 void Window::add(Pid p, obd::Reply r, uint32_t waitMs, uint32_t nowMs) {
     ++requests_;
-    waitSum_ += waitMs;
-    if (waitMs > waitMax_) waitMax_ = waitMs;
+    if (p != Pid::Battery) {                       // the car's answers only
+        ++replies_;
+        waitSum_ += waitMs;
+        if (waitMs > waitMax_) waitMax_ = waitMs;
+    }
     if (r != obd::Reply::Ok) {
         ++failed_;
         return;
@@ -49,7 +52,7 @@ void Window::line(char* out, size_t n, uint32_t nowMs) {
     int w = snprintf(out, n, "%u.%us %u req %u.%u/s reply %u/%ums fail %u | n/gap ms:",
                      static_cast<unsigned>(ms / 1000), static_cast<unsigned>(ms % 1000 / 100),
                      static_cast<unsigned>(requests_), tenths / 10, tenths % 10,
-                     static_cast<unsigned>(requests_ ? waitSum_ / requests_ : 0),
+                     static_cast<unsigned>(replies_ ? waitSum_ / replies_ : 0),
                      static_cast<unsigned>(waitMax_), static_cast<unsigned>(failed_));
     size_t len = w > 0 ? static_cast<size_t>(w) : 0;
     for (int i = 0; i < VALUES; ++i) {
@@ -66,6 +69,6 @@ void Window::line(char* out, size_t n, uint32_t nowMs) {
         v.gapMs = 0;
     }
     fromMs_ = nowMs;
-    waitSum_ = waitMax_ = requests_ = failed_ = 0;
+    waitSum_ = waitMax_ = replies_ = requests_ = failed_ = 0;
 }
 }  // namespace obdstats
