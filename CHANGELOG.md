@@ -28,6 +28,8 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
   hotspot), updates over WiFi with rollback, watchdog, crash log and a status screen. No music yet.
 
 ### Black deck
+- **Changed:** Ride and Cockpit label the throttle reading THR, not PEDAL: it is the throttle plate (PID 11),
+  which also opens with the foot off the pedal.
 - **Fixed:** KM/L no longer keeps its last figure once the engine stops, the adapter's link drops or the air flow stops
   being read: it shows `--`, also on `GET /obd` and on the OBD deck's `/car`.
 - **Added:** every 10 s the OBD link logs how fast the adapter answers: requests a second, the reply time, failures, and

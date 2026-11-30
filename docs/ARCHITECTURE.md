@@ -322,7 +322,7 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   `util/car/sprint` (both host-tested).
 - `ui/sukirideview`: the HUD's Ride screen, the fourth GAUGES screen: the film art recoloured to the deck's
   theme, with the girl animated by the true speed, the speed card with a 13-sample RPM trace, the estimated
-  gear, km/l, intake air, trip km and the PEDAL, COOL and BATT bars. The art (`sukiride.bin`, from
+  gear, km/l, intake air, trip km and the THR, COOL and BATT bars. The art (`sukiride.bin`, from
   `tools/gen_suki_ride.py`, git-ignored) is linked into the app; a build without it falls back to the other
   screens (`ui::rideReady()`). Region buffer in PSRAM, a region pushed when its key changed. The scene and
   drawing are `util/car/sukiride` (host-tested).
@@ -334,7 +334,7 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   changes. The text is `util/car/tripticker` (host-tested).
 - `ui/cockpitview`: the fifth GAUGES screen, Cockpit (the full-height Split Cockpit): the speed in 112 px
   seven-segment cells, KM/H and RPM, a 16-capsule tach with a 0-7 scale, trip and range, and five cards (COOL,
-  BATT, KM/L as the trip's average, PEDAL, LOAD) as hairline-ruled rows with tick bars (filled boxes only on an alert), in VT323 and
+  BATT, KM/L as the trip's average, THR, LOAD) as hairline-ruled rows with tick bars (filled boxes only on an alert), in VT323 and
   the yellow deck's colours on its pure black. No film art, so any build has it.
   A 320 x 240 PSRAM frame sprite, a region pushed when its key changed. The layout, text, palette and keys are
   `util/car/cockpit` (host-tested); the check-engine pill reads `gauges::lamp()`.

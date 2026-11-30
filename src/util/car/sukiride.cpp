@@ -181,11 +181,11 @@ void makeLook(const Art& a, int theme, bool night, Look* out) {
 // ---- the values ----
 Zone coolZone(float c) { return c < 77 ? Zone::Cold : c < 95 ? Zone::Norm : c < 105 ? Zone::Warn : Zone::Alert; }
 Zone battZone(float v) { return v < 12 ? Zone::Alert : v <= 14.7f ? Zone::Norm : Zone::Warn; }
-Zone pedalZone(float p) { return p < 85 ? Zone::Norm : Zone::Warn; }
+Zone thrZone(float p) { return p < 85 ? Zone::Norm : Zone::Warn; }
 static float clamp01(float f) { return f < 0 ? 0 : f > 1 ? 1 : f; }
 float coolFrac(float c) { return clamp01((c - 60) / 70); }
 float battFrac(float v) { return clamp01((v - 11) / 4); }
-float pedalFrac(float p) { return clamp01(p / 100); }
+float thrFrac(float p) { return clamp01(p / 100); }
 int pillsLit(float frac) { return std::isnan(frac) ? 0 : (int)lroundf(clamp01(frac) * PILLS); }
 Zone rpmZone(float rpm) { return rpm < RPM_WARN ? Zone::Norm : rpm < RPM_RED ? Zone::Warn : Zone::Alert; }
 int rpmPills(float rpm) {
@@ -318,7 +318,7 @@ void scene(const obdwire::Live& l, const Trace& t, bool coolBad, bool battBad, u
     chip(s.chip[0], "KM/L", s.live ? l.kml : NAN, 1, "");
     chip(s.chip[1], "IAT", s.live ? l.intakeC : NAN, 0, "C");
     chip(s.chip[2], "TRIP", l.tripKm, 1, "KM");   // the trip stays shown without the link
-    ribbon(s.rib[0], "PEDAL", l.throttle, s.live, 0, "%", pedalFrac(l.throttle), pedalZone, 0, 100, false);
+    ribbon(s.rib[0], "THR", l.throttle, s.live, 0, "%", thrFrac(l.throttle), thrZone, 0, 100, false);
     ribbon(s.rib[1], "COOL", l.coolC, s.live, 0, "C", coolFrac(l.coolC), coolZone, 60, 130, coolBad);
     ribbon(s.rib[2], "BATT", l.volts, s.live, 1, "V", battFrac(l.volts), battZone, 11, 15, battBad);
     s.pulse = (nowMs / 333) % 2 == 1;

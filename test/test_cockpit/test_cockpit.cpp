@@ -37,7 +37,8 @@ void test_the_values_read_as_text() {
     TEST_ASSERT_EQUAL_STRING("88\xB0", s.card[COOL].val);
     TEST_ASSERT_EQUAL_STRING("13.9V", s.card[BATT].val);
     TEST_ASSERT_EQUAL_STRING("12.8", s.card[KMPL].val);   // the trip average, not the instant 11.2
-    TEST_ASSERT_EQUAL_STRING("18%", s.card[PEDAL].val);
+    TEST_ASSERT_EQUAL_STRING("18%", s.card[THR].val);
+    TEST_ASSERT_EQUAL_STRING("THR", s.card[THR].label);   // PID 11 is the throttle plate, not the pedal
     TEST_ASSERT_EQUAL_STRING("41%", s.card[LOAD].val);
     TEST_ASSERT_EQUAL_STRING("14.6", s.trip);
     TEST_ASSERT_EQUAL_STRING("318", s.range);
@@ -50,7 +51,7 @@ void test_the_bars_light_and_turn_red_in_their_danger_part() {
     TEST_ASSERT_EQUAL_INT(6, s.card[COOL].lit);   // (88 - 60) / 70 = 0.40 of 14 pills, 5.6 rounds up
     TEST_ASSERT_EQUAL_INT(9, s.card[COOL].hot);   // from 64 % of the track: 105 C
     TEST_ASSERT_EQUAL_INT(12, s.card[LOAD].hot);  // from 85 %
-    TEST_ASSERT_EQUAL_INT(12, s.card[PEDAL].hot);
+    TEST_ASSERT_EQUAL_INT(12, s.card[THR].hot);
     TEST_ASSERT_EQUAL_INT(PILLS, s.card[BATT].hot);   // never red by position
     TEST_ASSERT_EQUAL_INT(PILLS, s.card[KMPL].hot);
     TEST_ASSERT_EQUAL_INT(6, s.card[LOAD].lit);   // 41 % of 14
@@ -256,7 +257,7 @@ static int wid(lyricface::Face f, const char* t) {
 // The view places VT323 text by its advances; these are the widest strings each slot can hold.
 void test_the_text_fits_its_slots() {
     using lyricface::Face;
-    const char* const labels[ROWS] = {"COOL", "BATT", "KM/L", "PEDAL", "LOAD"};
+    const char* const labels[ROWS] = {"COOL", "BATT", "KM/L", "THR", "LOAD"};
     const char* const widest[ROWS] = {"130\xB0", "16.0V", "99.9", "100%", "100%"};
     for (int i = 0; i < ROWS; ++i) {   // label left, value right, a gap between, inside the card's 7 / 6 px padding
         const int used = wid(Face::LINE, labels[i]) + wid(Face::SUNG, widest[i]) + 6;

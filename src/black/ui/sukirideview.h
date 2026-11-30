@@ -4,7 +4,7 @@
 // The GAUGES Ride screen: the Suki drive screen v19 (util/car/sukiride draws it). The film's art,
 // recoloured to the deck's theme (the yellow deck's inside light, karaoke::themeLight()) and day / night; the
 // girl animated from the cels by the true speed; the speed in its card with a 13-sample RPM
-// trace; the estimated gear; km/l, intake air and trip km; PEDAL, COOL and BATT bars. Red (white in
+// trace; the estimated gear; km/l, intake air and trip km; THR, COOL and BATT bars. Red (white in
 // the red, orange and pink themes) pulses only for a hot coolant or a low battery (drivedash::Alerts).
 // Off the link: "--", the art dimmed, the girl still. The art is linked into the app
 // (data/sukiride.bin from tools/gen_suki_ride.py, git-ignored: the film's); a build without it

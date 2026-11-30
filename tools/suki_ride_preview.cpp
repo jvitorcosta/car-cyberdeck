@@ -12,14 +12,14 @@
 
 using namespace sukiride;
 
-static obdwire::Live drive(float kmh, float rpm, float cool, float volts, float pedal, bool live) {
+static obdwire::Live drive(float kmh, float rpm, float cool, float volts, float thr, bool live) {
     obdwire::Live l;
     l.link = live ? obdplan::Link::Live : obdplan::Link::Connecting;
     l.kmh = kmh;
     l.rpm = rpm;
     l.coolC = cool;
     l.volts = volts;
-    l.throttle = pedal;
+    l.throttle = thr;
     l.load = 40;
     l.intakeC = 31;
     l.kml = kmh > 3 ? 15.8f : NAN;

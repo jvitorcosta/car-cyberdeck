@@ -128,7 +128,7 @@ void test_zones_and_pills() {
     TEST_ASSERT_EQUAL_INT((int)Zone::Alert, (int)battZone(11.9f));
     TEST_ASSERT_EQUAL_INT((int)Zone::Norm, (int)battZone(14.7f));
     TEST_ASSERT_EQUAL_INT((int)Zone::Warn, (int)battZone(14.8f));
-    TEST_ASSERT_EQUAL_INT((int)Zone::Warn, (int)pedalZone(85));
+    TEST_ASSERT_EQUAL_INT((int)Zone::Warn, (int)thrZone(85));
     TEST_ASSERT_EQUAL_INT(0, pillsLit(NAN));
     TEST_ASSERT_EQUAL_INT(0, pillsLit(-1));
     TEST_ASSERT_EQUAL_INT(PILLS, pillsLit(2));
@@ -218,7 +218,7 @@ void test_scene_from_the_values() {
     TEST_ASSERT_EQUAL_STRING("15.8", s.chip[0].val);
     TEST_ASSERT_EQUAL_STRING("31", s.chip[1].val);
     TEST_ASSERT_EQUAL_STRING("C", s.chip[1].unit);
-    TEST_ASSERT_EQUAL_STRING("PEDAL", s.rib[0].label);
+    TEST_ASSERT_EQUAL_STRING("THR", s.rib[0].label);
     TEST_ASSERT_EQUAL_STRING("88", s.rib[1].val);
     TEST_ASSERT_EQUAL_STRING("14.1", s.rib[2].val);
     TEST_ASSERT_EQUAL_STRING("V", s.rib[2].unit);

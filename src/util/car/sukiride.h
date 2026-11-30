@@ -7,7 +7,7 @@
 // from real cels and scaled evenly to the deck's full height, and on the left a panel the deck draws
 // itself in the theme's own colours: the SUKI letters, a speed card (three seven-segment cells and a
 // short RPM trace), four equal tiles (km/l now, intake air, trip km, the estimated gear) and three
-// identical bars (PEDAL, COOL, BATT) with 16-pill tracks.
+// identical bars (THR, COOL, BATT) with 16-pill tracks.
 // It follows the deck's theme (termpal's nine, day and night): the art is stored once as 8-bit indices
 // into one palette, and the palette is recoloured per theme here (the mock's recolour(): hues move to
 // the theme's, skin, black, white and grey stay).
@@ -70,12 +70,12 @@ void makeLook(const Art& a, int theme, bool night, Look* out);
 enum class Zone : uint8_t { Cold, Norm, Warn, Alert };
 Zone coolZone(float c);    // the theme's dim under 77 C, normal, warn from 95, alert from 105
 Zone battZone(float v);    // alert under 12 V, normal, warn over 14.7
-Zone pedalZone(float p);   // normal, warn from 85 %
+Zone thrZone(float p);     // throttle: normal, warn from 85 %
 constexpr int PILLS = 16, TRACE_N = 13;
 // The bars' scales: the fraction of the track a value fills (clamped 0..1).
 float coolFrac(float c);   // 60..130 C
 float battFrac(float v);   // 11..15 V
-float pedalFrac(float p);  // 0..100 %
+float thrFrac(float p);    // 0..100 %
 int pillsLit(float frac);  // 0..PILLS (NAN: 0)
 
 // The gear as an estimate: rpm / speed matched to seven bands (a CVT's seven stepped ratios in the
@@ -128,7 +128,7 @@ struct Scene {
     Zone rpmZone = Zone::Norm;   // the rpm's band (each pill takes its own band's colour)
     uint8_t gear = 0;            // 0: "-"
     Chip chip[3];
-    Ribbon rib[3];               // PEDAL, COOL, BATT top to bottom
+    Ribbon rib[3];               // THR, COOL, BATT top to bottom
     bool pulse = false;          // the alert's 3 Hz phase
     uint8_t cel = 7;
     int8_t shake = 0;
