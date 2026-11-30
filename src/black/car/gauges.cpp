@@ -225,7 +225,7 @@ obdwire::Live live() {
     obdlink::View snap;   // ~240 B on the caller's stack (the UI loop, the remote task)
     obdlink::snapshot(snap);
     obdwire::Live l = obdwire::fromReadings(snap.link, snap.value, snap.have, snap.atMs, snap.nowMs);
-    l.kml = snap.kmlNow;   // fueleco's, stepped with fresh values only (NAN without air or under 3 km/h)
+    l.kml = obdwire::freshKml(snap.kmlNow, snap.link, snap.have, snap.atMs, snap.nowMs);
     l.tripKm = snap.kmTotal;
     l.tripKmL = snap.kmlAvg;
     l.tripS = s_tripS.load();

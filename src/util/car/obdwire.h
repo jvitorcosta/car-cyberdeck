@@ -49,4 +49,7 @@ obd::Pid slot(obd::Pid p);
 // counts while it is fresh (obdplan::staleAfterMs), else NAN.
 Live fromReadings(obdplan::Link link, const float* value, const bool* have, const uint32_t* atMs,
                   uint32_t nowMs);
+// KM/L now (fueleco's, one step per air reading) while it still means something: the link live and
+// an air reading (MAF or MAP) still fresh, else NAN, so an old figure never outlives its drive.
+float freshKml(float kml, obdplan::Link link, const bool* have, const uint32_t* atMs, uint32_t nowMs);
 }  // namespace obdwire

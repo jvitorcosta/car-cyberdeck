@@ -19,6 +19,7 @@
 #include "../util/car/drivelog.h"
 #include "../util/car/obdble.h"
 #include "../util/car/obdpick.h"
+#include "../util/car/obdstats.h"
 #include "../util/car/obdwire.h"
 
 namespace obdlink {
@@ -525,6 +526,9 @@ void session() {
     fuel22::Plan fuelPlan;
     bool fuelStarted = false;                      // ATDPN asked once the car answers
     uint32_t batteryAt = millis(), codesRetryAt = millis();
+    static obdstats::Window rate;                  // static: off the ask task's 6 KB stack
+    static char rateLine[obdstats::LINE];
+    rate.start(millis());
     while (linkUp()) {
         watchdog::feed();
         if (ota::active()) {                       // an update has the radio: no traffic meanwhile
@@ -558,7 +562,9 @@ void session() {
         const Pid p = !waiting && now - batteryAt >= BATTERY_EVERY_MS ? Pid::Battery : plan.next(now);
         if (p == Pid::Battery) batteryAt = now;
         char raw[128];
+        const uint32_t askedAt = millis();
         const bool got = ask(obd::request(p), raw, sizeof raw, first ? 5000 : ASK_MS);
+        const uint32_t gotAt = millis();
         first = false;
         float v = 0.0f;
         const obd::Reply r = got ? obd::parse(p, raw, &v) : obd::Reply::Error;
@@ -566,6 +572,11 @@ void session() {
         plan.done(p, r, millis());
         const Link l = health.reply(p, r);
         publish(p, r, v, l);
+        rate.add(p, r, gotAt - askedAt, gotAt);
+        if (rate.due(gotAt)) {
+            rate.line(rateLine, sizeof rateLine, gotAt);
+            Serial.printf("[obd] rate %s\n", rateLine);
+        }
         if (!scanned && l == Link::Live) {         // once
             scanned = true;
             if (supportScan(bits)) plan.setSupported(bits);

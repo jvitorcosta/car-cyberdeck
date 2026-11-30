@@ -10,6 +10,7 @@
 #include "../util/car/carhealth.h"
 #include "../util/car/carwire.h"
 #include "../util/car/fuelbook.h"
+#include "../util/car/obdwire.h"
 #include "../util/car/triplog.h"
 #include "../util/car/tripsum.h"
 
@@ -265,7 +266,7 @@ void second() {
     s.rpm = rpm;
     s.volts = volts;
     s.coolantC = cool;
-    s.kmlNow = live ? v.kmlNow : NAN;
+    s.kmlNow = obdwire::freshKml(v.kmlNow, v.link, v.have, v.atMs, now);
     s.battery = s_watch.item(carhealth::Item::Battery);
     s.engine = s_watch.item(carhealth::Item::Engine);
     s.trip = s_trip.summary();
