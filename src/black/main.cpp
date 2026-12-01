@@ -16,6 +16,7 @@
 #include "ui/driveview.h"
 #include "ui/sukirideview.h"
 #include "ui/cockpitview.h"
+#include "ui/wheelview.h"
 #include "ui/tripview.h"
 #include "car/gauges.h"
 #include "core/serialcmd.h"
@@ -572,6 +573,10 @@ void loop() {
                 int codes = -1;
                 const bool lamp = gauges::lamp(&codes);
                 ui::drawCockpit(s_tft, gauges::live(), codes, lamp, millis(), karaoke::themeLight(), all);
+            } else if (sc == drivedash::Screen::Wheel && ui::wheelReady(s_tft)) {   // no film art either
+                int codes = -1;
+                const bool lamp = gauges::lamp(&codes);
+                ui::drawWheel(s_tft, gauges::live(), codes, lamp, millis(), karaoke::themeLight(), all);
             } else if (sc == drivedash::Screen::Drive && ui::driveReady(s_tft)) ui::drawDrive(s_tft, gauges::live(), millis(), all);
             else if (sc == drivedash::Screen::Trip && ui::tripReady(s_tft)) ui::drawTrip(s_tft, gauges::live(), all);
             else if (sc == drivedash::Screen::Ride && ui::rideReady())   // the film's art is in the app
