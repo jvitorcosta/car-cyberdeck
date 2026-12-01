@@ -63,7 +63,8 @@ bool coolWarn(float c) { return std::isfinite(c) && obdplan::coolantWarn(c); }
 
 bool battWarn(float volts, float rpm) { return std::isfinite(volts) && obdplan::batteryWarn(volts, rpm > 0.0f); }
 
-const char* linkTag(obdplan::Link l) {
+const char* linkTag(obdplan::Link l, bool demo) {
+    if (demo) return "DEMO";
     switch (l) {
         case obdplan::Link::Connecting: return "SEARCH";
         case obdplan::Link::NoEngine: return "KEY ON";

@@ -51,7 +51,7 @@ void drawRide(TFT_eSPI& tft, const obdwire::Live& l, uint32_t nowMs, int theme, 
     s_live = live;
     s_demo = demo;
     s_trace.update(live ? l.rpm : NAN, nowMs);
-    s_alerts.update(live ? l.coolC : NAN, live ? l.volts : NAN, live ? l.rpm : NAN, nowMs);
+    s_alerts.feed(live, l.coolC, l.volts, l.rpm, nowMs, l.demo);
     sukiride::Scene sc;
     sukiride::scene(l, s_trace, s_alerts.coolant(), s_alerts.volts(), nowMs, &sc);
     sc.demo = demo;

@@ -142,6 +142,12 @@ void test_speed_cells() {
     TEST_ASSERT_EQUAL_STRING("---", t);
 }
 
+void test_a_demo_drive_says_so_instead_of_the_link() {
+    TEST_ASSERT_EQUAL_STRING("DEMO", gaugehud::linkTag(Link::Live, true));
+    TEST_ASSERT_EQUAL_STRING("DEMO", gaugehud::linkTag(Link::Off, true));
+    TEST_ASSERT_EQUAL_STRING("LIVE", gaugehud::linkTag(Link::Live, false));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_blocks_lit_by_rpm);
@@ -156,5 +162,6 @@ int main() {
     RUN_TEST(test_link_tags);
     RUN_TEST(test_seven_segment_digits);
     RUN_TEST(test_speed_cells);
+    RUN_TEST(test_a_demo_drive_says_so_instead_of_the_link);
     return UNITY_END();
 }

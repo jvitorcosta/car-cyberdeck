@@ -12,6 +12,15 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
   both, at once on a change; karaoke, music mode and playlists go to the main deck. Flash the black and
   yellow decks together.
 
+### Gauge screens: warnings and the demo mark
+- **Added:** the Suki and Trip screens warn on a hot engine (over 105 C) and on a battery under 12.0 V for a
+  minute with the engine running: `TEMP 115C` or `BATT 11.6V` in red, over the waveform on Suki and in the
+  header on Trip.
+- **Fixed:** Cockpit and Ride no longer count a low battery across a lost link or another screen as one
+  continuous minute.
+- **Fixed:** `GAUGES DEMO`'s invented values say `DEMO` on every gauge screen, not only on Ride.
+- **Fixed:** the phone page's price field no longer shows an example price as if it were the saved one.
+
 ### Pokédeck
 - **Added:** the boot opening goes on after the video as on the black deck: the boot terminal types over
   it, the last frame holds until WiFi is up, the WiFi chime, the montage start sound over that frame, then
@@ -33,7 +42,7 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
   Pokémon and time one step down; a long verse takes two rows instead of shrinking. Japanese, Chinese and
   emoji are drawn at the size of the text around them.
 - **Added:** the yellow deck's link and music mode and the watch's playlists reach the Pokédeck, which
-  answers at the black deck's address (172.20.10.10, cardeck.local): neither needs a change.
+  answers at 172.20.10.10 and cardeck.local, where the black deck was: neither needs a change.
 - **Added:** Spotify on the battle screen across the whole 480x272 panel: song, cover, lyrics, genre badge and the
   walking Pokémon, from the black deck's code. Not yet: the status scenes, the phone page and the camera alerts. Run one deck with Spotify at a time.
 - **Added:** the boot opening from the SD card: one of the two intro videos with its sound, full screen

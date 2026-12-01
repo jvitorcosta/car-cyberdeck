@@ -84,12 +84,12 @@ async function gauges(q){try{const r=await fetch('/gauges?'+(q||'')+'k='+encodeU
 if(r.status==409)$('s').textContent='Park first: screens switch only when stopped';
 if(r.ok||r.status==409){const d=await r.json();$('g').classList.toggle('on',!!d.on);$('g').textContent=d.on?'GAUGES ON':'GAUGES';
 $('sc').hidden=$('fu').hidden=!d.on;for(const b of $('sc').children)b.classList.toggle('on',b.dataset.s==d.screen);
-$('pr').placeholder='R$/L '+(d.price!=null?d.price.toFixed(2):'6.49')}}catch(e){}}
+$('pr').placeholder='R$/L'+(d.price!=null?' '+d.price.toFixed(2):'')}}catch(e){}}
 async function fill(){const p=$('pr').value.trim();if(!confirm('Full tank now'+(p?' at R$ '+p+'/L':'')+'?'))return;
 $('s').textContent='...';try{const r=await fetch('/fill?'+(p?'p='+encodeURIComponent(p)+'&':'')+'k='+encodeURIComponent(k),{cache:'no-store'});
 if(r.status==400){$('s').textContent='Price: R$ 3.00 to 15.00 a litre, like 6.49';return}
 if(!r.ok){$('s').textContent='Error '+r.status;return}
-const d=await r.json();$('pr').value='';$('pr').placeholder='R$/L '+(d.price!=null?d.price.toFixed(2):'6.49');
+const d=await r.json();$('pr').value='';$('pr').placeholder='R$/L'+(d.price!=null?' '+d.price.toFixed(2):'');
 $('s').textContent='Full tank noted'+(d.price!=null?', R$ '+d.price.toFixed(2)+' a litre':'')}catch(e){$('s').textContent='Deck not reachable'}}
 $('fb').onclick=fill;
 $('g').onclick=()=>gauges('on='+($('g').classList.contains('on')?0:1)+'&');

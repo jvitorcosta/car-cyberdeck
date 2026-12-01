@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <cstring>
 #include "../../util/black/lyricface.h"
+#include "../../util/car/drivedash.h"
 #include "../../util/car/tripticker.h"
 #include "../../util/common/rgb565.h"
 
@@ -19,9 +20,10 @@ constexpr int N = (int)Cell::COUNT;
 TFT_eSprite* s_frame = nullptr;   // the screen as drawn (PSRAM)
 bool s_batch = false;             // a whole redraw: parts are drawn, the frame pushed once at the end
 int s_state = 0;                  // 0 not made yet, 1 ready, -1 no memory
+drivedash::Alerts s_alerts;
 struct Shown {
     char head[24], status[8], val[N][tripticker::TEXT];
-    bool alert[N];
+    bool alert[N], warn;
 } s_shown;
 
 void face(lyricface::Face f) {
@@ -30,11 +32,12 @@ void face(lyricface::Face f) {
 int cellX(int i) { return 6 + i % 3 * 104; }
 int cellY(int i) { return 26 + i / 3 * 96; }
 
-void drawHeader(const char* head, const char* status) {
+// warn: a coolant or battery warning in the trip's place, white on a red band.
+void drawHeader(const char* head, const char* status, bool warn) {
     TFT_eSprite& s = *s_frame;
-    s.fillRect(0, 0, 320, HEAD_LINE, BG);
+    s.fillRect(0, 0, 320, HEAD_LINE, warn ? AL : BG);
     face(lyricface::Face::LINE);
-    s.setTextColor(TX);
+    s.setTextColor(warn ? WHITE : TX);
     s.setTextDatum(TL_DATUM);
     s.drawString(head, 6, 2);
     s.setTextDatum(TR_DATUM);
@@ -98,10 +101,13 @@ void drawTrip(TFT_eSPI& tft, const obdwire::Live& l, bool whole) {
         memset(&s_shown, 0, sizeof s_shown);
     }
     char head[sizeof s_shown.head];
-    tripticker::header(l, head, sizeof head);
-    const char* status = tripticker::status(l.link);
-    if (whole || strcmp(head, s_shown.head) != 0 || strcmp(status, s_shown.status) != 0) {
-        drawHeader(head, status);
+    s_alerts.feed(l.link == obdplan::Link::Live, l.coolC, l.volts, l.rpm, millis(), l.demo);
+    const bool warn = drivedash::warning(s_alerts.coolant(), s_alerts.volts(), l.coolC, l.volts, head, sizeof head);
+    if (!warn) tripticker::header(l, head, sizeof head);
+    const char* status = tripticker::status(l.link, l.demo);
+    if (whole || warn != s_shown.warn || strcmp(head, s_shown.head) != 0 || strcmp(status, s_shown.status) != 0) {
+        drawHeader(head, status, warn);
+        s_shown.warn = warn;
         strlcpy(s_shown.head, head, sizeof s_shown.head);
         strlcpy(s_shown.status, status, sizeof s_shown.status);
     }

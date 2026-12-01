@@ -137,6 +137,7 @@ struct Scene {
 // The red states come from the caller's drivedash::Alerts (coolant over 105 C, volts under 12 V for a
 // minute with the engine running): coolBad / battBad.
 void scene(const obdwire::Live& l, const Trace& t, bool coolBad, bool battBad, uint32_t nowMs, Scene* out);
+const char* stateTag(bool live, bool demo);   // the tag by the logo: DEMO (any phase), NO LINK or RIDE
 
 // ---- drawing ----
 struct Rect { int16_t x, y, w, h; };
