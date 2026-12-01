@@ -148,6 +148,19 @@ void test_volt_alert_timer_wraps_with_millis() {
     TEST_ASSERT_TRUE(a.volts());
 }
 
+// A demo drive ending on a live link (or starting): its alerts and its volt minute don't carry over.
+void test_a_demo_starting_or_ending_forgets_the_alerts() {
+    drivedash::Alerts a;
+    a.feed(true, 110.0f, 14.0f, 2000.0f, 0, true);
+    TEST_ASSERT_TRUE(a.coolant());
+    a.feed(true, 102.0f, 14.0f, 2000.0f, 100, false);   // between the thresholds: a latch would hold
+    TEST_ASSERT_FALSE(a.coolant());
+    drivedash::Alerts b;
+    for (uint32_t t = 0; t <= 59000; t += 1000) b.feed(true, 90.0f, 11.8f, 2000.0f, t, true);
+    b.feed(true, 90.0f, 11.8f, 2000.0f, 60000, false);
+    TEST_ASSERT_FALSE(b.volts());
+}
+
 // feed(): what the screens call, about every 100 ms while they are drawn.
 void test_a_lost_link_forgets_the_alerts() {
     drivedash::Alerts a;
@@ -199,5 +212,6 @@ int main() {
     RUN_TEST(test_a_lost_link_forgets_the_alerts);
     RUN_TEST(test_a_screen_left_and_shown_again_restarts_the_volt_minute);
     RUN_TEST(test_the_warning_names_the_value_coolant_first);
+    RUN_TEST(test_a_demo_starting_or_ending_forgets_the_alerts);
     return UNITY_END();
 }

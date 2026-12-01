@@ -41,6 +41,8 @@ Rect region(Region r);
 // ---- the values ----
 enum class Zone : uint8_t { Norm, Warn, Alert };
 enum class Status : uint8_t { None, Chk, NoLink, KeyOn, Demo };   // the pill over the speed's first digit
+// The pill's width beyond its text. CHK and DEMO show with a live speed, so they stay narrow.
+constexpr int pillPad(Status s) { return s == Status::Chk ? 12 : s == Status::Demo ? 4 : 16; }
 
 struct Card {
     char label[6] = "";

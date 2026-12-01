@@ -65,13 +65,13 @@ void drawSpeed(const Scene& s) {
         push(r);
         return;
     }
-    // CHK shows with a live speed, so its pill must not reach the first cell's right-hand segments (x 49..62 at
-    // 100 km/h and up) or the second cell: just "CHK". NO LINK / KEY ON come with "---", whose only lit bar is the middle one.
+    // CHK and DEMO show with a live speed, so their pill must not reach the first cell's right-hand segments (x 49..62
+    // at 100 km/h and up) or the second cell. NO LINK / KEY ON come with "---", whose only lit bar is the middle one.
     const char* t = s.status == Status::Chk     ? "CHK"
                     : s.status == Status::Demo  ? "DEMO"
                     : s.status == Status::KeyOn ? "KEY ON"
                                                 : "NO LINK";
-    const int w = width(Face::LINE, t) + (s.status == Status::Chk ? 12 : 16);
+    const int w = width(Face::LINE, t) + pillPad(s.status);
     s_frame->fillRoundRect(PILL_X, PILL_Y, w, PILL_H, 3, s_pal.al);
     text(Face::LINE, t, PILL_X + w / 2, PILL_Y + 17, s_pal.bg, CENTER);
     push(r);
@@ -176,7 +176,7 @@ void drawCockpit(TFT_eSPI& tft, const obdwire::Live& l, int storedCodes, bool mi
         whole = true;
     }
     const bool live = l.link == obdplan::Link::Live;
-    s_alerts.feed(live, l.coolC, l.volts, l.rpm, nowMs);
+    s_alerts.feed(live, l.coolC, l.volts, l.rpm, nowMs, l.demo);
     static Scene sc;   // static: off the loop's stack
     scene(l, s_alerts.coolant(), s_alerts.volts(), storedCodes, mil, &sc);
     if (whole) {

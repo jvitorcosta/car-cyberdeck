@@ -101,7 +101,7 @@ void drawTrip(TFT_eSPI& tft, const obdwire::Live& l, bool whole) {
         memset(&s_shown, 0, sizeof s_shown);
     }
     char head[sizeof s_shown.head];
-    s_alerts.feed(l.link == obdplan::Link::Live, l.coolC, l.volts, l.rpm, millis());
+    s_alerts.feed(l.link == obdplan::Link::Live, l.coolC, l.volts, l.rpm, millis(), l.demo);
     const bool warn = drivedash::warning(s_alerts.coolant(), s_alerts.volts(), l.coolC, l.volts, head, sizeof head);
     if (!warn) tripticker::header(l, head, sizeof head);
     const char* status = tripticker::status(l.link, l.demo);

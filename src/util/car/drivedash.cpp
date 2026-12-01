@@ -106,10 +106,11 @@ void Alerts::update(float coolC, float volts, float rpm, uint32_t nowMs) {
     if (volt_ && volts >= VOLT_OFF) volt_ = false;
 }
 
-void Alerts::feed(bool live, float coolC, float volts, float rpm, uint32_t nowMs) {
-    if (!live) {
+void Alerts::feed(bool live, float coolC, float volts, float rpm, uint32_t nowMs, bool demo) {
+    if (!live || demo != demo_) {
         *this = Alerts{};
-        return;
+        demo_ = demo;
+        if (!live) return;
     }
     if (nowMs - fedAt_ > GAP_MS) low_ = false;
     fedAt_ = nowMs;

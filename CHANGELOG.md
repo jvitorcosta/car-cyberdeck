@@ -12,6 +12,7 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 - **Fixed:** Cockpit and Ride no longer count a low battery across a lost link or another screen as one
   continuous minute.
 - **Fixed:** `GAUGES DEMO`'s invented values say `DEMO` on every gauge screen, not only on Ride.
+- **Fixed:** the phone page's price field no longer shows an example price as if it were the saved one.
 
 ### Pokédeck
 - **Added:** the boot opening goes on after the video as on the black deck: the boot terminal types over

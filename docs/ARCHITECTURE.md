@@ -319,7 +319,8 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   partition (git-ignored film art from `tools/gen_suki_hud.py`): the film monitor as the background,
   each value redrawn in its own region only when it changes, through one PSRAM region buffer. The
   file format, text blending, capsules and layout are `util/car/sukihud`; the 0-100 timer is
-  `util/car/sprint` (both host-tested).
+  `util/car/sprint` (both host-tested). A coolant or battery alert takes the waveform's window, and
+  `GAUGES DEMO` says DEMO in its corner.
 - `ui/sukirideview`: the HUD's Ride screen, the fourth GAUGES screen: the film art recoloured to the deck's
   theme, with the girl animated by the true speed, the speed card with a 13-sample RPM trace, the estimated
   gear, km/l, intake air, trip km and the THR, COOL and BATT bars. The art (`sukiride.bin`, from
@@ -331,7 +332,7 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   background, each part pushed when it changes. The maths is `util/car/drivedash` (host-tested).
 - `ui/tripview`: the HUD's Trip ticker, the third GAUGES screen, in the green VT323 terminal look:
   six cells from the trip and the fuel book. A PSRAM frame sprite, a cell pushed when its text
-  changes. The text is `util/car/tripticker` (host-tested).
+  changes. A coolant or battery alert takes the header, white on red. The text is `util/car/tripticker` (host-tested).
 - `ui/cockpitview`: the fifth GAUGES screen, Cockpit (the full-height Split Cockpit): the speed in 112 px
   seven-segment cells, KM/H and RPM, a 16-capsule tach with a 0-7 scale, trip and range, and five cards (COOL,
   BATT, KM/L as the trip's average, THR, LOAD) as hairline-ruled rows with tick bars (filled boxes only on an alert), in VT323 and

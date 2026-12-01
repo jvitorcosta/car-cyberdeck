@@ -48,14 +48,15 @@ class Alerts {
 public:
     void update(float coolC, float volts, float rpm, uint32_t nowMs);
     // What a screen calls every time it draws: update() while the link is live. A lost link forgets
-    // both alerts; after a gap over GAP_MS (the screen was not drawn) the volt minute starts over.
-    void feed(bool live, float coolC, float volts, float rpm, uint32_t nowMs);
+    // both alerts, and so does a demo drive starting or ending (demo: the values are simulated); after
+    // a gap over GAP_MS (the screen was not drawn) the volt minute starts over.
+    void feed(bool live, float coolC, float volts, float rpm, uint32_t nowMs, bool demo = false);
     bool coolant() const { return cool_; }
     bool volts() const { return volt_; }
     static constexpr float COOL_ON = 105.0f, COOL_OFF = 100.0f, VOLT_ON = 12.0f, VOLT_OFF = 12.2f;
     static constexpr uint32_t VOLT_MS = 60000, GAP_MS = 2000;
 private:
-    bool cool_ = false, volt_ = false, low_ = false;
+    bool cool_ = false, volt_ = false, low_ = false, demo_ = false;
     uint32_t lowSince_ = 0, fedAt_ = 0;
 };
 

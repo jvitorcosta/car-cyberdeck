@@ -327,6 +327,8 @@ void scene(const obdwire::Live& l, const Trace& t, bool coolBad, bool battBad, u
     *out = s;
 }
 
+const char* stateTag(bool live, bool demo) { return demo ? "DEMO" : live ? "RIDE" : "NO LINK"; }
+
 // ---- geometry (screen pixels: the v19 mock's 640 x 480, halved) ----
 static constexpr float PX = 5, PW = 174;                       // the panel's cards: x 5..179
 static constexpr float LOGO_X = 5, LOGO_Y = 5, SHADOW = 2;     // SUKI, its shadow offset
@@ -503,15 +505,16 @@ static void head(const Art& a, const Look& k, const Scene& s, Canvas& cv) {
         mask(cv, a.logo, LOGO_W, LOGO_H, (int)(LOGO_X + SHADOW), (int)(LOGO_Y + SHADOW), k.dm);
         mask(cv, a.logo, LOGO_W, LOGO_H, (int)LOGO_X, (int)LOGO_Y, k.tx);
     }
-    const char* tag = !s.live ? "NO LINK" : s.demo ? "DEMO" : "RIDE";
+    const char* tag = stateTag(s.live, s.demo);
     const bool warn = !s.live || s.demo;
+    const bool noLink = !s.live && !s.demo;
     const float tw = width(a, F_SMALL, tag) + (float)strlen(tag) + 8, tx = PX + PW - tw;
     if (!hits(cv.r, tx, TAG_Y, tw, TAG_H)) return;
     // "NO LINK" has a space the font hasn't: two words
     const uint16_t c = warn ? k.al : k.md;
     rrect(cv, tx, TAG_Y, tw, TAG_H, TAG_H / 2, c, 1.0f, 0.75f);
     const float base = TAG_Y + TAG_H / 2 + a.font[F_SMALL].cap / 2.0f;
-    if (!s.live) {
+    if (noLink) {
         const float w1 = width(a, F_SMALL, "NO") + 1, w2 = width(a, F_SMALL, "LINK") + 3, gap = 3;
         const float x0 = tx + (tw - (w1 + gap + w2)) / 2;
         text(cv, a, F_SMALL, x0, base, "NO", Align::Left, c, 1);
