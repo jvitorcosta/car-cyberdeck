@@ -10,9 +10,9 @@
 //           mode's line, or just ">", with a block cursor (blinking while a message shows); and at
 //           the bottom the three items "[LIGHTS]" (opens Lights), "KARAOKE" and "MUSIC MODE", the
 //           last two on/off switches (a tap flips it, an ON or OFF tag under it; see "Music mode"
-//           below). KARAOKE has the black deck (the S3) show the song's lyrics full screen, swept
+//           below). KARAOKE has the main deck show the song's lyrics full screen, swept
 //           line by line; the prompt line says ">KARAOKE ON" / ">KARAOKE OFF". The deck draws no
-//           lyrics itself and no longer reads the black deck's /state
+//           lyrics itself and no longer reads the main deck's /state
 //   Lights: < BACK, the pages BOTH / INSIDE / OUTSIDE / PRESETS as Pip-Boy tabs (BOTH sets both
 //           lights together; INSIDE and OUTSIDE each keep their own look), the status line ("LINK
 //           2/2", or "OUTSIDE: NO LINK" in ALERT), then on the three look pages 2x4 colour buttons
@@ -49,7 +49,7 @@
 // 18:00-06:00 local time once WiFi has synced the clock, only drops the backlight to
 // NIGHT_BACKLIGHT. The chips stay real. Without REMOTE_TOKEN there is no WiFi, no clock, and it
 // stays day.
-// Music mode ("song colours"): the MUSIC item has the black deck (the S3) send the song's palette over
+// Music mode ("song colours"): the MUSIC item has the main deck send the song's palette over
 // UDP (util/musicwire); both lights then take its main colour snapped to one of the grid's 8 swatches
 // (util/musiclights), steady, fading to the next song's over ~3 s, the inside at the owner's level under
 // the palette's time-of-day cap (never under 40 %), the outside at 100 %. An outside light left off stays off; an inside one
@@ -74,7 +74,8 @@
 // The deck does lights, karaoke (the switch only), music mode, the PS3 controller and the watch's
 // routes: the car's health, the speed cameras and the weather went for the same heap (the OBD deck
 // shows the car; the black deck speaks the cameras). Its "deck" task only sends the music and
-// karaoke keep-alives to the black deck.
+// karaoke keep-alives to the main deck, and the link check with the light's colour to it and to the
+// black deck.
 #include <Arduino.h>
 #include <ESPmDNS.h>
 #include <WiFi.h>
@@ -198,7 +199,7 @@ static bool tuneNight = true;  // the tuner's "D" turns it off to compare with t
 static int tuneTheme = -2;     // the tuner's forced theme; -2 none
 #endif
 
-// Karaoke (see "Karaoke" below): the Menu's KARAOKE item switches the black deck's karaoke view on
+// Karaoke (see "Karaoke" below): the Menu's KARAOKE item switches the main deck's karaoke view on
 // and off, never saved (boots off). karaokeOn is loop()'s; karaokeWant is the same for the deck task
 // (the keep-alive). karaokeTaps counts the switches on, so the deck task knows to tell the answer
 // (keepalive::Confirm); karaokeShown is what it told (a keepalive::Shown), for loop() to show.
@@ -826,9 +827,9 @@ static uint32_t messageAt = 0;
 static uint32_t messageMs = MESSAGE_MS;
 static bool messageAlert = false;  // drawn in ALERT whatever it says (the car's warnings)
 
-// When ">BLACK DECK NOT ANSWERING" last showed (millis() | 1, 0: never): a link drop right after
+// When ">MAIN DECK NOT ANSWERING" last showed (millis() | 1, 0: never): a link drop right after
 // it says nothing more (decklink::Tracker).
-static constexpr const char* NOT_ANSWERING = ">BLACK DECK NOT ANSWERING";
+static constexpr const char* NOT_ANSWERING = ">MAIN DECK NOT ANSWERING";
 static uint32_t notAnsweringAt = 0;
 
 // Sets the message; the caller redraws what shows it (drawMessage).
@@ -857,7 +858,7 @@ static void drawRule(int y) { tft.drawFastHLine(RULE_X0, y, RULE_X1 - RULE_X0, p
 // title's caps, its outline MID and 0-4 cells TEXT (both ALERT when it is dying), cycling while it
 // charges (util/yellow/padbattery). The tags move right when the controller goes.
 // GPS: MID with a fix, ALERT struck through without one, DIM when not known (no link to ask);
-// DECK: MID while the black deck answers (decklink::linked), ALERT struck through when it doesn't.
+// DECK: MID while the main deck answers (decklink::linked), ALERT struck through when it doesn't.
 static padbattery::Look padBattery;  // what the controller last reported; loop-owned
 static bool deckShown = false;                               // what the tags show; loop-owned
 static decklink::Gps gpsShown = decklink::Gps::Unknown;
@@ -1742,7 +1743,7 @@ static void irEffect(uint8_t mode, const char* name) {
     drawMessage();
 }
 
-// ♪1-♪4: the four playlists in config.h, started on the black deck's Spotify shuffled (its GET
+// ♪1-♪4: the four playlists in config.h, started on the main deck's Spotify shuffled (its GET
 // /playlists/play&shuffle=1, which waits up to 15 s on Spotify). The loop leaves the press in
 // irPlaylistWant (a second one while the first waits replaces it: the last press wins); the deck
 // task asks (irPlay) and leaves the answer: irPlaylistWhy's text, then the code, then
@@ -1765,13 +1766,13 @@ static void irSay(const char* prefix, const char* name, uint32_t ms = MESSAGE_MS
     drawMessage();
 }
 
-// The black deck's answer to a playlist key, once it came.
+// The main deck's answer to a playlist key, once it came.
 static void irPlaylistShown() {
     const int i = irPlaylistDone.exchange(-1);
     if (i < 0) return;
     const int rc = irPlaylistRc.load();
     if (rc == 200) irSay(">PLAYING ", IR_PLAYLIST_NAMES[i]);
-    else if (rc <= 0) irSay(">BLACK DECK NOT ANSWERING", "", MESSAGE_MS, true);
+    else if (rc <= 0) irSay(">MAIN DECK NOT ANSWERING", "", MESSAGE_MS, true);
     else irSay(">", irPlaylistWhy, MESSAGE_MS, true);
 }
 
@@ -2130,19 +2131,33 @@ static void handlePad() {
     }
 }
 
-// ---- The black deck: its address, signed asks and the keep-alives ----
+// ---- The screen decks: their addresses, signed asks and the keep-alives ----
 // Its own task (core 1, idle priority; core 0 is the lights' and the controller's link), started once
-// WiFi is up: it keeps music mode and karaoke alive on the black deck (keepAlive, below) and
-// otherwise sleeps, waking every 100 ms. The black deck is at its fixed
-// hotspot address (BLACK_DECK_ADDR) on the iPhone hotspot, else looked up by its mDNS name
-// (DECK_MDNS_NAME) and kept through blips (util/deckaddr). HTTP/1.0, 1.5 s timeouts.
+// WiFi is up: it keeps music mode and karaoke alive on the main deck (keepAlive, below), sends both
+// screen decks the link check with the light's colour (linkGet) and otherwise sleeps, waking every
+// 100 ms. Each deck is at its fixed address on the iPhone hotspot, else looked up by its mDNS name
+// and kept through blips (util/deckaddr). HTTP/1.0, 1.5 s timeouts.
 static TaskHandle_t deckHandle = nullptr;
-static deckaddr::Keep deckAddr;  // under deckLock (see deckGet)
+// One screen deck as this one reaches it. keep, lookedUpAt, lookedUp and savedRead are under deckLock
+// (see deckGet); loop() reads heardAt; link and misses are the deck task's.
+struct Peer {
+    const char* name;      // its mDNS name
+    const char* fixed;     // its address on the iPhone hotspot
+    const char* key;       // NVS "deck"/key: where the name was last found off the hotspot
+    const char* label;     // the log's
+    bool second;           // not the main deck: asked less once it stops answering
+    deckaddr::Keep keep;
+    uint32_t lookedUpAt;
+    bool lookedUp, savedRead;
+    volatile uint32_t heardAt;  // its last valid answer to any ask (millis() | 1, 0: never)
+    keepalive::State link;      // its link check: when, and the light the last one carried
+    int misses;                 // link checks in a row without a valid answer
+};
+static Peer mainDeck{DECK_MDNS_NAME, BLACK_DECK_ADDR, "main", "main deck", false, {}, 0, false, false, 0, {}, 0};
+static Peer blackDeck{COCKPIT_MDNS_NAME, COCKPIT_ADDR, "cockpit", "black deck", true, {}, 0, false, false, 0, {}, 0};
 // A failed mDNS lookup holds the asker for up to 1.5 s: while the deck stays away, one every
 // LOOKUP_GAP_MS at most.
 static constexpr uint32_t LOOKUP_GAP_MS = 10000;
-static uint32_t lookedUpAt = 0;  // under deckLock
-static bool lookedUp = false;
 
 // The deck's mDNS (its name, and the lookups of the other decks), started by the first task that
 // looks a deck up (a black-deck asker, under deckLock), so under its own lock. True once up.
@@ -2155,57 +2170,58 @@ static bool mdnsUp() {
     return up;
 }
 
-// Where the black deck is: its fixed address on the hotspot (until it stops answering as the deck),
-// else its mDNS name on whatever network both are on. False when it can't be found.
-static bool deckHost(char* out, size_t n) {
+// Where `deck` is: its fixed address on the hotspot (until it stops answering as that deck), else its
+// mDNS name on whatever network both are on. False when it can't be found.
+static bool deckHost(Peer& deck, char* out, size_t n) {
     const bool hot =
         hotspotip::onHotspot(hostOrder(WiFi.localIP()), hostOrder(WiFi.gatewayIP()), hostOrder(WiFi.subnetMask()));
-    if (hot && deckAddr.addr() == 0 && deckAddr.tryFixed()) {
-        snprintf(out, n, "%s", BLACK_DECK_ADDR);
+    if (hot && deck.keep.addr() == 0 && deck.keep.tryFixed()) {
+        snprintf(out, n, "%s", deck.fixed);
         return true;
     }
     mdnsUp();
     // The address the name was last found at off the hotspot, kept in NVS over a reboot ("deck",
     // its own namespace: loop() keeps "leds" open). Next to Bluetooth the mDNS answer is often
-    // lost, and at home the black deck keeps its address, so that's where it is asked then.
-    static bool savedRead = false;
-    if (!savedRead) {
-        savedRead = true;
+    // lost, and at home a deck keeps its address, so that's where it is asked then. (The one key
+    // there was before, "addr", held the black deck's from when it was the main one: not read.)
+    if (!deck.savedRead) {
+        deck.savedRead = true;
         Preferences p;
         if (p.begin("deck", false)) {  // read-write: on the first boot it makes the namespace (read-only logs NOT_FOUND)
-            deckAddr.remember(p.getUInt("addr", 0));
+            deck.keep.remember(p.getUInt(deck.key, 0));
             p.end();
         }
     }
-    if (deckAddr.addr() == 0) {
+    if (deck.keep.addr() == 0) {
         const uint32_t now = millis();
-        if (lookedUp && now - lookedUpAt < LOOKUP_GAP_MS) return false;
-        lookedUp = true;
-        lookedUpAt = now;
-        IPAddress a = MDNS.queryHost(DECK_MDNS_NAME, 1500);
-        if (static_cast<uint32_t>(a) == 0) a = MDNS.queryHost(DECK_MDNS_NAME, 1500);  // once more: a lost answer
+        if (deck.lookedUp && now - deck.lookedUpAt < LOOKUP_GAP_MS) return false;
+        deck.lookedUp = true;
+        deck.lookedUpAt = now;
+        IPAddress a = MDNS.queryHost(deck.name, 1500);
+        if (static_cast<uint32_t>(a) == 0) a = MDNS.queryHost(deck.name, 1500);  // once more: a lost answer
         if (static_cast<uint32_t>(a) == 0) {
-            if (hot || deckAddr.last() == 0) {
-                deckAddr.lookupFailed();  // on the hotspot: the fixed address again
+            if (hot || deck.keep.last() == 0) {
+                deck.keep.lookupFailed();  // on the hotspot: the fixed address again
                 return false;
             }
-            deckAddr.found(deckAddr.last());  // its misses forget it, and the name is looked up again
-            Serial.printf("[karaoke] deck's name not found: asking its last address %s\n",
-                          IPAddress(deckAddr.addr()).toString().c_str());
+            deck.keep.found(deck.keep.last());  // its misses forget it, and the name is looked up again
+            Serial.printf("[deck] %s: name not found, asking its last address %s\n", deck.label,
+                          IPAddress(deck.keep.addr()).toString().c_str());
         } else {
-            const uint32_t was = deckAddr.last();
-            deckAddr.found(static_cast<uint32_t>(a));
-            Serial.printf("[karaoke] deck found at %s (mDNS%s)\n", a.toString().c_str(), hot ? ", off its fixed address" : "");
+            const uint32_t was = deck.keep.last();
+            deck.keep.found(static_cast<uint32_t>(a));
+            Serial.printf("[deck] %s found at %s (mDNS%s)\n", deck.label, a.toString().c_str(),
+                          hot ? ", off its fixed address" : "");
             if (!hot && was != static_cast<uint32_t>(a)) {
                 Preferences p;
                 if (p.begin("deck", false)) {
-                    p.putUInt("addr", static_cast<uint32_t>(a));
+                    p.putUInt(deck.key, static_cast<uint32_t>(a));
                     p.end();
                 }
             }
         }
     }
-    snprintf(out, n, "%s", IPAddress(deckAddr.addr()).toString().c_str());
+    snprintf(out, n, "%s", IPAddress(deck.keep.addr()).toString().c_str());
     return true;
 }
 
@@ -2216,23 +2232,23 @@ static constexpr int NOT_SIGNED = -1000;
 static constexpr int LOW_HEAP = -1001;
 static heapguard::Gate heapGate;  // the deck task's
 
-// An answer, or a miss to count toward deckAddr's (not NOT_SIGNED or LOW_HEAP: nothing went out).
+// An answer, or a miss to count toward the address keeping's (not NOT_SIGNED or LOW_HEAP: nothing went out).
 static bool sentAsk(int rc) { return rc != NOT_SIGNED && rc != LOW_HEAP; }
 
-// Only the deck task asks the black deck (/music, /karaoke), under deckLock all the same: the address
-// keeping (deckHost, deckAddr) stays one asker's at a time if another comes. The longest hold is a
+// Only the deck task asks the screen decks, under deckLock all the same: the address keeping
+// (deckHost, Peer::keep) stays one asker's at a time if another comes. The longest hold is a
 // name lookup and a GET (two 1.5 s mDNS queries, then 1.5 s and the body's 3 s): DECK_LOCK_MS waits that out, then
 // counts as no answer.
 static SemaphoreHandle_t deckLock = nullptr;  // beginVoice makes it, before any asker starts
 static constexpr uint32_t DECK_LOCK_MS = 9000;
 
-// A signed GET of `path` with `params` (short fixed words, sent as they are) to the black deck, the
+// A signed GET of `path` with `params` (short fixed words, sent as they are) to the main deck, the
 // body into `body` when there is one; the HTTP status, negative without an answer, NOT_SIGNED, or
 // LOW_HEAP from deckGet when the heap can't take a connection.
 // peer: the address asked; nonce: the request's n (16 hex). Short timeouts: the deck is one hop
 // away, and a missing deck must not hold the polls up. timeoutMs: the wait for its answer (longer
-// for a playlist, which the black deck answers once Spotify has). Under deckLock (deckGet).
-static int deckAsk(const char* path, const sigreq::Param* params, int count, char* body, size_t bodyLen,
+// for a playlist, which the main deck answers once Spotify has). Under deckLock (deckGet).
+static int deckAsk(Peer& deck, const char* path, const sigreq::Param* params, int count, char* body, size_t bodyLen,
                    uint32_t* peer, char* nonce, uint32_t timeoutMs) {
     if (!net::isOnline()) return -1;
     char auth[sigreq::AUTH_LEN];
@@ -2250,7 +2266,7 @@ static int deckAsk(const char* path, const sigreq::Param* params, int count, cha
         snprintf(nonce, 17, "%.16s", at ? at + 3 : "");
     }
     char host[40], query[48] = "", url[224];  // query: "id=<22>&shuffle=1&" at most
-    if (!deckHost(host, sizeof(host))) return -1;
+    if (!deckHost(deck, host, sizeof(host))) return -1;
     for (int i = 0; i < count; ++i) {
         const size_t at = strlen(query);
         snprintf(query + at, sizeof(query) - at, "%s=%s&", params[i].name, params[i].value);
@@ -2262,25 +2278,25 @@ static int deckAsk(const char* path, const sigreq::Param* params, int count, cha
     return net::httpGet(url, timeoutMs, body, bodyLen, body ? 3000 : 0, 1500);  // the deck is one hop away
 }
 
-static int deckGet(const char* path, const sigreq::Param* params, int count, char* body, size_t bodyLen,
+static int deckGet(Peer& deck, const char* path, const sigreq::Param* params, int count, char* body, size_t bodyLen,
                    uint32_t* peer = nullptr, char* nonce = nullptr, uint32_t timeoutMs = 1500) {
     const bool wasLow = heapGate.low;
     const uint32_t freeBytes = ESP.getFreeHeap(), largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
     if (!heapGate.room(freeBytes, largest)) {
         if (!wasLow) {
-            Serial.printf("[mem] heap %u (block %u): the black deck's asks wait for memory\n",
+            Serial.printf("[mem] heap %u (block %u): the main deck's asks wait for memory\n",
                           static_cast<unsigned>(freeBytes), static_cast<unsigned>(largest));
         }
         return LOW_HEAP;
     }
-    if (wasLow) Serial.printf("[mem] heap %u: asking the black deck again\n", static_cast<unsigned>(freeBytes));
+    if (wasLow) Serial.printf("[mem] heap %u: asking the main deck again\n", static_cast<unsigned>(freeBytes));
     if (!deckLock || xSemaphoreTake(deckLock, pdMS_TO_TICKS(DECK_LOCK_MS)) != pdTRUE) return -1;
-    const int rc = deckAsk(path, params, count, body, bodyLen, peer, nonce, timeoutMs);
+    const int rc = deckAsk(deck, path, params, count, body, bodyLen, peer, nonce, timeoutMs);
     xSemaphoreGive(deckLock);
     return rc;
 }
 
-// From the deck task: until an address is found or saved, look the name up every SEARCH_GAP_MS
+// From the deck task: until the main deck's address is found or saved, look its name up every SEARCH_GAP_MS
 // off the hotspot, so the first press has one to ask (next to Bluetooth most lookups find nothing;
 // one that does is saved for every boot after).
 static constexpr uint32_t SEARCH_GAP_MS = 20000;
@@ -2294,47 +2310,45 @@ static void deckSearch() {
     if (hotspotip::onHotspot(hostOrder(WiFi.localIP()), hostOrder(WiFi.gatewayIP()), hostOrder(WiFi.subnetMask())))
         return;
     if (!deckLock || xSemaphoreTake(deckLock, pdMS_TO_TICKS(DECK_LOCK_MS)) != pdTRUE) return;
-    if (deckAddr.searching()) {
+    if (mainDeck.keep.searching()) {
         char host[16];
-        deckHost(host, sizeof(host));
+        deckHost(mainDeck, host, sizeof(host));
     }
     xSemaphoreGive(deckLock);
 }
 
-// When the black deck last gave a valid answer to any ask (millis() | 1, 0: never; decklink::linked
-// reads it from loop()), and the GPS state its last /link answer carried (a decklink::Gps). One
-// 32-bit store each: atomic on the ESP32.
-static volatile uint32_t deckHeardAt = 0;
+// The GPS state the black deck's last /link answer carried (a decklink::Gps). One 32-bit store or
+// less, as Peer::heardAt: atomic on the ESP32.
 static volatile uint8_t deckGps = static_cast<uint8_t>(decklink::Gps::Unknown);
 
-// An asker's verdict on the address it asked (deckAddr: 3 misses in a row, look it up again),
+// An asker's verdict on the address it asked (Peer::keep: 3 misses in a row, look it up again),
 // under deckLock like the rest of the address keeping; a valid one is also the link's proof.
-static void deckAnswered(bool valid) {
-    if (valid) deckHeardAt = millis() | 1;
+static void deckAnswered(Peer& deck, bool valid) {
+    if (valid) deck.heardAt = millis() | 1;
     if (!deckLock || xSemaphoreTake(deckLock, pdMS_TO_TICKS(DECK_LOCK_MS)) != pdTRUE) return;
-    deckAddr.onPoll(valid);
+    deck.keep.onPoll(valid);
     xSemaphoreGive(deckLock);
 }
 
-// ---- Music mode: the black deck sends the song's palette ----
+// ---- Music mode: the main deck sends the song's palette ----
 // From the deck task: while musicWant, GET /music?on=1 at once and every MUSIC_KEEP_MS (the black
 // deck stops after 30 s without one), MUSIC_RETRY_MS after a miss (no answer, "stopping, ask again"),
 // but MUSIC_KEEP_MS after a 503 (its low memory: Spotify's TLS needs that heap, so no hurry); on=0 once
-// when it goes. Each ask also records the black deck's address (musicPeer), the one sender the music
-// task takes packets from, and counts toward deckAddr's misses (a stale mDNS
-// address is looked up again). An on=1 answered 200 also proves the black deck's boot id for this
+// when it goes. Each ask also records the main deck's address (musicPeer), the one sender the music
+// task takes packets from, and counts toward its address's misses (a stale mDNS
+// address is looked up again). An on=1 answered 200 also proves the main deck's boot id for this
 // request's nonce (util/wire/musicwire::readBoot): the music task takes packets only from that boot
 // (musicBoot). The log tells each change of answer.
 static constexpr uint32_t MUSIC_KEEP_MS = 10000, MUSIC_RETRY_MS = 2000;
 static volatile uint32_t musicPeer = 0;  // IPv4, network order (IPAddress's dword); 0: not asked yet
-static volatile uint32_t musicBoot = 0;  // the black deck's proven boot id; 0: none yet
+static volatile uint32_t musicBoot = 0;  // the main deck's proven boot id; 0: none yet
 
 static int musicAsk(bool on) {
     crashlog::at("music ask");
     const sigreq::Param p[] = {{"on", on ? "1" : "0"}};
     uint32_t peer = 0;
     char reply[96], nonce[17] = "";
-    const int rc = deckGet("/music", p, 1, reply, sizeof(reply), &peer, nonce);  // the status is the answer
+    const int rc = deckGet(mainDeck, "/music", p, 1, reply, sizeof(reply), &peer, nonce);  // the status is the answer
     if (peer) musicPeer = peer;
     if (on && rc == 200) {
         uint32_t boot = 0;
@@ -2351,7 +2365,7 @@ static int musicAsk(bool on) {
 static int musicGet(bool on, int) {
     const int rc = musicAsk(on);
     // the deck's own answers (200, "stopping" 409, low memory 503); 3 misses in a row: look it up again
-    if (sentAsk(rc)) deckAnswered(rc == 200 || rc == 409 || rc == 503);
+    if (sentAsk(rc)) deckAnswered(mainDeck, rc == 200 || rc == 409 || rc == 503);
     return rc;
 }
 
@@ -2388,7 +2402,7 @@ static int keepAlive(KeepAlive& k, bool want) {
     return rc;
 }
 
-// The INSIDE light's swatch for the black deck's karaoke colour, the one this deck's theme takes
+// The INSIDE light's swatch for the main deck's karaoke colour, the one this deck's theme takes
 // (wantTheme): what it shows (music mode's look while that drives it), or -1 while it is off. Read
 // from the deck task without a lock: a look read mid-change is put right on the next pass, 100 ms later.
 static int insideLight() {
@@ -2396,22 +2410,22 @@ static int insideLight() {
     return l.lit ? l.swatch : -1;
 }
 
-// Karaoke: GET /karaoke?on=1&light=N at music mode's pace (the black deck goes back to its normal
+// Karaoke: GET /karaoke?on=1&light=N at music mode's pace (the main deck goes back to its normal
 // screen 30 s without one) and on a change of light, on=0 once when it goes; each ask counts toward
-// deckAddr's misses.
+// the address's misses.
 static int karaokeGet(bool on, int light) {
     crashlog::at("karaoke ask");
     char lightText[8];
     snprintf(lightText, sizeof(lightText), "%d", light);
     const sigreq::Param p[] = {{"on", on ? "1" : "0"}, {"light", lightText}};
     char reply[32];
-    const int rc = deckGet("/karaoke", p, on ? 2 : 1, reply, sizeof(reply));
-    if (sentAsk(rc)) deckAnswered(rc == 200);
+    const int rc = deckGet(mainDeck, "/karaoke", p, on ? 2 : 1, reply, sizeof(reply));
+    if (sentAsk(rc)) deckAnswered(mainDeck, rc == 200);
     return rc;
 }
 
 // A playlist key's ask (irPlaylistWant): GET /playlists/play?id=..&shuffle=1, waiting up to
-// IR_PLAY_WAIT_MS. Only a 200's body comes back (net::httpGet), so the black deck's other answers
+// IR_PLAY_WAIT_MS. Only a 200's body comes back (net::httpGet), so the main deck's other answers
 // are told by their code: 502 is what Spotify said (most often no phone playing), 503 busy or low
 // on memory, 504 Spotify slow, 403 a wrong key.
 static void irPlay(int i) {
@@ -2425,13 +2439,13 @@ static void irPlay(int i) {
     for (int attempt = 0; attempt < 2; attempt++) {
         if (attempt) vTaskDelay(pdMS_TO_TICKS(300));
         const uint32_t at = millis();
-        rc = deckGet("/playlists/play", p, 2, reply, sizeof(reply), nullptr, nullptr, IR_PLAY_WAIT_MS);
+        rc = deckGet(mainDeck, "/playlists/play", p, 2, reply, sizeof(reply), nullptr, nullptr, IR_PLAY_WAIT_MS);
         Serial.printf("[ir] playlist %d: rc=%d in %u ms\n", i + 1, rc, static_cast<unsigned>(millis() - at));
         if (rc != -1) break;
     }
-    if (sentAsk(rc)) deckAnswered(rc > 0);
+    if (sentAsk(rc)) deckAnswered(mainDeck, rc > 0);
     const char* why = rc == 502 ? "SPOTIFY: CHECK THE PHONE"
-                      : rc == 503 ? "BLACK DECK BUSY"
+                      : rc == 503 ? "MAIN DECK BUSY"
                       : rc == 504 ? "SPOTIFY SLOW: RETRY"
                       : rc == 403 ? "WRONG KEY"
                       : rc == LOW_HEAP ? "DECK LOW ON MEMORY"
@@ -2441,24 +2455,30 @@ static void irPlay(int i) {
     irPlaylistDone.store(static_cast<int8_t>(i));
 }
 
-// The link check, from the deck task: GET /link?light=N every decklink::CHECK_MS whatever else asks,
-// its body the black deck's GPS state ("gps=1" / "gps=0"). light: the INSIDE light's swatch (-1 off),
-// the colour the black deck's Ride gauges follow. A 200 is a valid answer; anything else but an
-// unsigned ask counts as a miss.
-static void linkGet() {
-    static uint32_t at = 0;
-    const uint32_t now = millis();
-    if (at && now - at < decklink::CHECK_MS) return;
-    at = now | 1;
+// The link check, from the deck task, for each screen deck: GET /link?light=N at once when the light
+// changes, else every decklink::nextCheckMs, whatever else asks. light: the INSIDE light's swatch
+// (-1 off), the colour the main deck's screens and the black deck's Ride and Cockpit gauges follow.
+// The body is that deck's GPS state ("gps=1" / "gps=0"); only the black deck has a GPS. A 200 is a
+// valid answer; anything else but an unsent ask counts as a miss.
+static void linkGet(Peer& deck) {
+    const int light = insideLight();
+    if (keepalive::due(deck.link, true, millis(), light) != keepalive::Ask::On) return;
     if (ota::active() || !net::isOnline()) return;
+    watchdog::feed();  // two decks, each up to a name lookup and a GET
     crashlog::at("link ask");
     char reply[16] = "";
     char lightText[8];
-    snprintf(lightText, sizeof(lightText), "%d", insideLight());
+    snprintf(lightText, sizeof(lightText), "%d", light);
     const sigreq::Param p[] = {{"light", lightText}};
-    const int rc = deckGet("/link", p, 1, reply, sizeof(reply));
-    if (rc == 200) deckGps = static_cast<uint8_t>(decklink::parse(reply));
-    if (sentAsk(rc)) deckAnswered(rc == 200);
+    const int rc = deckGet(deck, "/link", p, 1, reply, sizeof(reply));
+    if (rc == 200 && deck.second) deckGps = static_cast<uint8_t>(decklink::parse(reply));
+    if (sentAsk(rc)) {
+        deckAnswered(deck, rc == 200);
+        deck.misses = rc == 200 ? 0 : deck.misses < decklink::AWAY_MISSES ? deck.misses + 1 : deck.misses;
+    }
+    deck.link.asked = true;
+    deck.link.sentLight = light;
+    deck.link.nextAt = millis() + decklink::nextCheckMs(deck.misses, deck.second);
 }
 
 static void deckTask(void*) {
@@ -2475,7 +2495,8 @@ static void deckTask(void*) {
         }
         keepAlive(music, musicWant);
         deckSearch();
-        linkGet();
+        linkGet(mainDeck);
+        linkGet(blackDeck);
         // want before taps: setKaraoke counts the tap first, so a switch on seen here is counted
         static keepalive::Confirm confirm;
         static uint32_t seenTaps = 0;
@@ -2503,7 +2524,7 @@ static void beginDeck() {
 // Its own task (core 1, idle priority, 4 KB), started the first time music mode goes on. While
 // musicWant and online it holds a UDP socket on musicwire::PORT (raw lwip, 200 ms receive timeout),
 // closed again when music mode goes off or an update has the WiFi. It takes packets only from the
-// black deck's address (musicPeer), signed with REMOTE_TOKEN and with a counter above the last one
+// main deck's address (musicPeer), signed with REMOTE_TOKEN and with a counter above the last one
 // (util/wire/musicwire), and publishes the latest PalPkt and its time under musicMux.
 // musicTick() (loop) reads them at most MUSIC_TICK_MS apart: the palette's main colour snapped to a
 // swatch (musiclights::nearestSwatch) and the inside light's level (musiclights::level: the owner's under
@@ -2538,7 +2559,7 @@ static int musicOpen() {
 static void musicTask(void*) {
     int sock = -1;
     uint8_t buf[musicwire::PAL_LEN + 8];  // room past a packet: a longer datagram is refused, not cut to fit
-    musicwire::Fresh fresh;               // the black deck's counter must rise (a packet played again is dropped)
+    musicwire::Fresh fresh;               // the main deck's counter must rise (a packet played again is dropped)
     uint32_t freshPeer = 0;
     watchdog::watch();  // each pass waits 200 ms at most (the socket's receive timeout)
     for (;;) {
@@ -2569,8 +2590,8 @@ static void musicTask(void*) {
         const int n = lwip_recvfrom(sock, buf, sizeof(buf), 0, reinterpret_cast<sockaddr*>(&from), &fromLen);
         if (n <= 0) continue;  // the timeout: look at musicWant again
         const uint32_t peer = musicPeer;
-        if (peer == 0 || from.sin_addr.s_addr != peer) continue;  // not the black deck's address
-        if (peer != freshPeer) {  // another black deck (or address): its counter starts over
+        if (peer == 0 || from.sin_addr.s_addr != peer) continue;  // not the main deck's address
+        if (peer != freshPeer) {  // another main deck (or address): its counter starts over
             fresh.reset();
             freshPeer = peer;
         }
@@ -2701,7 +2722,7 @@ static void drawMusicItem() {
 
 // Karaoke on or off (the KARAOKE item, voice): the deck task follows karaokeWant (on: GET /karaoke?on=1
 // at once and every KARAOKE_KEEP_MS, off: on=0 once). Off shows ">KARAOKE OFF"; on shows
-// ">KARAOKE: CONNECTING..." until the black deck answers (karaokeAnswerTick). The black deck picks
+// ">KARAOKE: CONNECTING..." until the main deck answers (karaokeAnswerTick). The main deck picks
 // its screen per song. The caller redraws the item.
 static void setKaraoke(bool on) {
     karaokeOn = on;
@@ -2713,8 +2734,8 @@ static void setKaraoke(bool on) {
     drawMessage();
 }
 
-// What the deck task heard after a switch on (karaokeShown): ">KARAOKE ON" at the black deck's first
-// answer, ">BLACK DECK NOT ANSWERING" (ALERT) after keepalive::NO_ANSWER_MISSES misses; it keeps
+// What the deck task heard after a switch on (karaokeShown): ">KARAOKE ON" at the main deck's first
+// answer, ">MAIN DECK NOT ANSWERING" (ALERT) after keepalive::NO_ANSWER_MISSES misses; it keeps
 // asking, and a later answer still says ON. From loop().
 static void karaokeAnswerTick() {
     const uint8_t s = karaokeShown;
@@ -3054,7 +3075,7 @@ static void beginVoice() {
         Serial.println("[voice] off (REMOTE_TOKEN empty)");
         return;
     }
-    reqauth::begin();  // HMAC's self-test: the watch's requests and ours to the black deck are signed
+    reqauth::begin();  // HMAC's self-test: the watch's requests and ours to the main deck are signed
     mdnsLock = xSemaphoreCreateMutex();
     deckLock = xSemaphoreCreateMutex();  // before the voice task, which starts every asker
     voiceQueue = xQueueCreate(1, sizeof(VoiceJob));
@@ -3189,7 +3210,7 @@ void setup() {
     Ps3.attach(onPadReport);  // each report: the held and tapped buttons, L2 / R2 by pressure
     // The radio's time to Bluetooth first: on the default balance the DS3 got ~20 reports a second
     // of its ~100 next to WiFi and the lights, so a quick X or O fell between two that arrived.
-    // WiFi carries only the black deck's small polls here.
+    // WiFi carries only the main deck's small polls here.
     esp_coex_preference_set(ESP_COEX_PREFER_BT);
     Serial.printf("[pad] deck address %s (the PS3 controller's master)\n", Ps3.getAddress().c_str());
     elklink::begin();
@@ -3339,8 +3360,8 @@ static void shotTick() {
     }
 }
 
-// Every 250 ms from loop(): the link to the black deck and its GPS as the header's tags show them
-// (redrawn on a change, on the Menu), and their messages (decklink::Tracker). The deck always
+// Every 250 ms from loop(): the link to the main deck and the black deck's GPS as the header's tags
+// show them (redrawn on a change, on the Menu), and their messages (decklink::Tracker). The deck always
 // boots unlinked: for the first LINK_MS that isn't a state (a deck that links by then says
 // nothing). The boot's ">LAST TRIP" keeps its 6 s: a link message that comes then is dropped.
 static void linkTick() {
@@ -3348,8 +3369,9 @@ static void linkTick() {
     const uint32_t now = millis();
     if (now - at < 250) return;
     at = now;
-    const bool up = decklink::linked(deckHeardAt, now);
-    const decklink::Gps g = decklink::shown(up, static_cast<decklink::Gps>(deckGps));
+    const bool up = decklink::linked(mainDeck.heardAt, now);
+    const decklink::Gps g =  // the black deck's: the GPS is there
+        decklink::shown(decklink::linked(blackDeck.heardAt, now), static_cast<decklink::Gps>(deckGps));
     if (up != deckShown || g != gpsShown) {
         deckShown = up;
         gpsShown = g;
