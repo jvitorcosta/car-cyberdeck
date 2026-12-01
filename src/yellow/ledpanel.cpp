@@ -2284,12 +2284,12 @@ static int deckGet(Peer& deck, const char* path, const sigreq::Param* params, in
     const uint32_t freeBytes = ESP.getFreeHeap(), largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
     if (!heapGate.room(freeBytes, largest)) {
         if (!wasLow) {
-            Serial.printf("[mem] heap %u (block %u): the main deck's asks wait for memory\n",
+            Serial.printf("[mem] heap %u (block %u): the decks' asks wait for memory\n",
                           static_cast<unsigned>(freeBytes), static_cast<unsigned>(largest));
         }
         return LOW_HEAP;
     }
-    if (wasLow) Serial.printf("[mem] heap %u: asking the main deck again\n", static_cast<unsigned>(freeBytes));
+    if (wasLow) Serial.printf("[mem] heap %u: asking the decks again\n", static_cast<unsigned>(freeBytes));
     if (!deckLock || xSemaphoreTake(deckLock, pdMS_TO_TICKS(DECK_LOCK_MS)) != pdTRUE) return -1;
     const int rc = deckAsk(deck, path, params, count, body, bodyLen, peer, nonce, timeoutMs);
     xSemaphoreGive(deckLock);
@@ -2456,13 +2456,16 @@ static void irPlay(int i) {
 }
 
 // The link check, from the deck task, for each screen deck: GET /link?light=N at once when the light
-// changes, else every decklink::nextCheckMs, whatever else asks. light: the INSIDE light's swatch
+// changes (but for a black deck that is away), else every decklink::nextCheckMs, whatever else asks.
+// light: the INSIDE light's swatch
 // (-1 off), the colour the main deck's screens and the black deck's Ride and Cockpit gauges follow.
 // The body is that deck's GPS state ("gps=1" / "gps=0"); only the black deck has a GPS. A 200 is a
 // valid answer; anything else but an unsent ask counts as a miss.
 static void linkGet(Peer& deck) {
     const int light = insideLight();
-    if (keepalive::due(deck.link, true, millis(), light) != keepalive::Ask::On) return;
+    const bool away = deck.second && deck.misses >= decklink::AWAY_MISSES;
+    if (keepalive::due(deck.link, true, millis(), keepalive::heldLight(deck.link, light, away)) != keepalive::Ask::On)
+        return;
     if (ota::active() || !net::isOnline()) return;
     watchdog::feed();  // two decks, each up to a name lookup and a GET
     crashlog::at("link ask");
@@ -2476,9 +2479,7 @@ static void linkGet(Peer& deck) {
         deckAnswered(deck, rc == 200);
         deck.misses = rc == 200 ? 0 : deck.misses < decklink::AWAY_MISSES ? deck.misses + 1 : deck.misses;
     }
-    deck.link.asked = true;
-    deck.link.sentLight = light;
-    deck.link.nextAt = millis() + decklink::nextCheckMs(deck.misses, deck.second);
+    keepalive::note(deck.link, sentAsk(rc), light, millis() + decklink::nextCheckMs(deck.misses, deck.second));
 }
 
 static void deckTask(void*) {

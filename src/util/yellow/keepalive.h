@@ -15,6 +15,16 @@ struct State {
 enum class Ask : uint8_t { None, On, Off };
 
 Ask due(const State& s, bool want, uint32_t nowMs, int light);
+// The light to give due(): a deck that is away waits for its pace, whatever the light does.
+inline int heldLight(const State& s, int light, bool away) { return away ? s.sentLight : light; }
+// After an on=1: one that went out is noted (its light, and when the next is due); one that didn't
+// leaves s as it was, so it is still due.
+inline void note(State& s, bool wentOut, int light, uint32_t nextAt) {
+    if (!wentOut) return;
+    s.asked = true;
+    s.sentLight = light;
+    s.nextAt = nextAt;
+}
 
 // What the prompt line says after a tap switched karaoke on, so the tap doesn't seem to do nothing
 // while the black deck is slow to answer (an ask that times out waits 1.5 s, the next one 2 s
