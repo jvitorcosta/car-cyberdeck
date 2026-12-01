@@ -35,6 +35,8 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
   hotspot), updates over WiFi with rollback, watchdog, crash log and a status screen. No music yet.
 
 ### Black deck
+- **Changed:** Ride and Cockpit label the throttle reading THR, not PEDAL: it is the throttle plate (PID 11),
+  which also opens with the foot off the pedal.
 - **Fixed:** KM/L no longer keeps its last figure once the engine stops, the adapter's link drops or the air flow stops
   being read: it shows `--`, also on `GET /obd` and on the OBD deck's `/car`.
 - **Added:** every 10 s the OBD link logs how fast the adapter answers: requests a second, the reply time, failures, and
@@ -63,7 +65,7 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
   between readings or after one missed answer, and an overheating engine shows within seconds. The other slow
   readings go stale after 45 s instead of 30 s.
 - **Added:** a fifth gauge screen, Cockpit, built for reading at a glance: no header row, the speed 112 px tall,
-  the RPM and a tach with a 0-7 scale, trip and range, and five cards (coolant, battery, km/l, pedal, load) in a
+  the RPM and a tach with a 0-7 scale, trip and range, and five cards (coolant, battery, km/l, throttle, load) in a
   larger terminal type, each with a bar whose danger part turns red. A hot engine or a weak battery turns its
   card solid red; a red CHK pill shows the check-engine lamp (the deck already read it, nothing showed it);
   NO LINK / KEY ON show when the adapter is lost or the engine is off. It takes the deck's colours and needs no

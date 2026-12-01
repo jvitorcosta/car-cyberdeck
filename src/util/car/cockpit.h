@@ -5,7 +5,7 @@
 // The Cockpit gauge screen (the "Split Cockpit, full height" of the 2026-11 mock rounds): no header row,
 // an 8 px margin, VT323 terminal type. Left: the speed in three big seven-segment cells (112 px tall),
 // KM/H and the RPM number, a 16-capsule tach with a 0-7 scale, trip and range. Right, past a hairline
-// divider: five rows, COOL, BATT, KM/L (the trip's average), PEDAL, LOAD, each a label, a value and a thin
+// divider: five rows, COOL, BATT, KM/L (the trip's average), THR (the throttle plate), LOAD, each a label, a value and a thin
 // 14-tick bar whose danger part turns red; on an alert the row's label and value sit black on a block of the
 // alert colour (the tick bar stays on black under it). A CHK (check-engine lamp) or NO LINK / KEY ON block of
 // that colour sits over the speed's first cells (CHK is small enough to stay clear of a lit digit). Otherwise no
@@ -31,7 +31,7 @@ constexpr int TICK_DY = ROW_H - 7, ALERT_FILL_H = TICK_DY - 2;    // a row's tic
 inline int rowY(int i) { return 8 + (i * 91 + 1) / 2; }                     // 8, 54, 99, 145, 190 (pitch 45.5)
 
 // The five cards, top to bottom.
-enum Row : uint8_t { COOL, BATT, KMPL, PEDAL, LOAD };
+enum Row : uint8_t { COOL, BATT, KMPL, THR, LOAD };
 
 struct Rect { int16_t x, y, w, h; };
 // What the view repaints on its own: a region whose key() did not change is left alone.

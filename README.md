@@ -80,7 +80,7 @@ The Pokéface watch face that used to live here moved to
   screens in place of the music screens: **Suki**, **Drive**, **Trip**, **Ride** and **Cockpit**
   (CITY DATALINK, a street-look HUD, is what Suki falls back to without its art file). Pick the screen
   on the phone page while parked: the switch is refused over 3 km/h, but with no speed from the car
-  (adapter off or link lost) the deck counts it as parked. RPM, speed, pedal, load, coolant, intake
+  (adapter off or link lost) the deck counts it as parked. RPM, speed, throttle, load, coolant, intake
   and battery, a 0-100 km/h timer, the trip and its fuel cost, and the range, all from live readings.
   The deck never writes to the car. Details: [Architecture](docs/ARCHITECTURE.md#live-gauges-on-the-black-deck);
   [CHANGELOG](CHANGELOG.md).

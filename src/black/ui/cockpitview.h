@@ -4,7 +4,7 @@
 // The GAUGES Cockpit screen (the full-height Split Cockpit of the mock rounds), drawn from
 // util/car/cockpit's scene in the deck's colours: the speed in 112 px seven-segment cells, KM/H and the
 // RPM number, a 16-capsule tach with a 0-7 scale, trip and range, and five cards (COOL, BATT, KM/L,
-// PEDAL, LOAD) with pill bars. No film art, so it works on any build. A 320 x 240 frame sprite in PSRAM;
+// THR, LOAD) with pill bars. No film art, so it works on any build. A 320 x 240 frame sprite in PSRAM;
 // only the regions whose key changed are pushed. UI loop only.
 // Spec: docs/superpowers/specs/2026-11-20-cockpit-screen-design.md
 namespace ui {
