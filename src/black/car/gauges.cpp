@@ -23,6 +23,7 @@ std::atomic<uint32_t> s_demoAt{0};
 obdwire::Live demoLive(uint32_t ms) {
     const benchdrive::Sample b = benchdrive::at(ms);
     obdwire::Live l;
+    l.demo = true;
     l.link = b.link;
     l.rpm = b.rpm;
     l.kmh = b.kmh;

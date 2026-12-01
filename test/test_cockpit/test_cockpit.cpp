@@ -271,9 +271,22 @@ void test_the_text_fits_its_slots() {
     TEST_ASSERT_TRUE(TRIP_X1 + wid(Face::SUNG, "9999") + 4 + wid(Face::LINE, "km") <= region(R_TRIP).x + region(R_TRIP).w);
     // the CHK pill (text + 12) stays left of the first cell's right-hand segments, which are lit from 100 km/h
     TEST_ASSERT_TRUE(PILL_X + wid(Face::LINE, "CHK") + 12 <= SPD_X + SPD_CW - SPD_T);
+    // DEMO shows with a live speed too: the same limit (text + 4)
+    TEST_ASSERT_TRUE(PILL_X + wid(Face::LINE, "DEMO") + pillPad(Status::Demo) <= SPD_X + SPD_CW - SPD_T);
     // NO LINK / KEY ON (text + 16) cover only cells that show "---": their middle bar is below the pill
     TEST_ASSERT_TRUE(PILL_X + wid(Face::LINE, "NO LINK") + 16 <= SPD_X + 3 * SPD_CW + 2 * SPD_GAP);
     TEST_ASSERT_TRUE(PILL_Y + PILL_H < SPD_Y + SPD_CH / 2 - SPD_T / 2);
+}
+
+void test_a_demo_drive_shows_the_demo_pill_over_any_other() {
+    obdwire::Live l = city();
+    l.demo = true;
+    Scene s;
+    scene(l, false, false, 2, true, &s);
+    TEST_ASSERT_EQUAL_INT((int)Status::Demo, (int)s.status);
+    l.link = obdplan::Link::Off;
+    scene(l, false, false, -1, false, &s);
+    TEST_ASSERT_EQUAL_INT((int)Status::Demo, (int)s.status);
 }
 
 int main() {
@@ -293,5 +306,6 @@ int main() {
     RUN_TEST(test_the_cards_keep_the_eight_pixel_margin);
     RUN_TEST(test_the_palette_is_the_yellow_decks);
     RUN_TEST(test_the_text_fits_its_slots);
+    RUN_TEST(test_a_demo_drive_shows_the_demo_pill_over_any_other);
     return UNITY_END();
 }

@@ -83,7 +83,9 @@ void scene(const obdwire::Live& l, bool coolBad, bool battBad, int storedCodes, 
     fill(&s.card[LOAD], "LOAD", live ? l.load : nan, 0, "%", clamp01((live ? l.load : nan) / 100.0f), 0.85f, false);
     gaugehud::text(std::isfinite(l.tripKm) ? std::fmin(l.tripKm, 999.9f) : l.tripKm, 1, s.trip, sizeof s.trip);   // stays shown without the link; 999.9 at most
     if (std::isfinite(l.rangeKm) && l.rangeKm >= 0.0f) snprintf(s.range, sizeof s.range, "%ld", std::lround(std::fmin(9999.0f, l.rangeKm)));
-    if (live && (mil || storedCodes > 0)) {
+    if (l.demo) {
+        s.status = Status::Demo;
+    } else if (live && (mil || storedCodes > 0)) {
         s.status = Status::Chk;
         s.codes = (uint8_t)(storedCodes < 0 ? 0 : storedCodes > 99 ? 99 : storedCodes);
     } else if (l.link == obdplan::Link::NoEngine) {

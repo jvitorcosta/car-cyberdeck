@@ -24,6 +24,7 @@ struct Live {
     float rangeKm = NAN;                // km left: NAN until a full tank was noted and km/l learnt
     float priceL = NAN, tripRs = NAN;   // R$ per litre (the last fill-up's), what the trip cost
     uint32_t seq = 0;                   // +1 per new snapshot: a reader spots a stale reply
+    bool demo = false;                  // a simulated drive (GAUGES DEMO): the screens mark it; not sent
 };
 constexpr size_t MAX_JSON = 256;   // the widest real values fit (test_too_small_a_buffer_writes_nothing)
 

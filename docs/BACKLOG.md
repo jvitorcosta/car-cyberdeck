@@ -65,6 +65,7 @@ are under "Verification" below.
 | #93 | Black deck pink copied from the yellow deck (superseded by #94's value) | 2026-11-21 | no |
 | #94 | Black deck pink 0xFF00B4, tuned by eye | 2026-11-22 | yes (by eye, owner, black deck) |
 | #126 | OBD: KM/L shows `--` with the engine off or the adapter gone and does not blink while driving; keep a minute of `[obd] rate` lines over USB | 2026-11-30 | no |
+| #130 | Screens: `GAUGES DEMO` shows `DEMO` on every screen without blinking; the `TEMP` / `BATT` warning reads well on Suki and Trip (the demo cycle reaches both, hot coolant from minute 4) | 2026-12-01 | no |
 
 Not owed, for the record: the cartoon montage (#76, flashed and approved) and music mode keeping on when
 dimming (#68, confirmed).
