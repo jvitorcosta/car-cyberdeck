@@ -62,10 +62,10 @@ void test_tracker_gps_without_main_link() {
 
 **Files:**
 - Modify: `src/common/net/remote_config.h` (`COCKPIT_MDNS_NAME "cardeck-cockpit"`, `COCKPIT_HOTSPOT_OCTET 13`, `COCKPIT_ADDR "172.20.10.13"`; rewrite the comments that say the black deck is `cardeck`), `src/common/net/wifi.cpp` (the default branch takes `COCKPIT_HOTSPOT_OCTET`), `src/black/net/remote.cpp` (MDNS name and log), `src/black/main.cpp` (`ota::begin`), `src/black/net/remote.h`, `platformio.ini` (`s3_ota` `upload_port`), `tools/cameras.py` (default host and help), `include/config.example.h` (comments)
-- Test: `tools/test_cameras.py` (create it if `tools/` has no camera test)
+- Test: `tools/test_cameras_tool.py`
 
-- [ ] **Step 1: Failing test** in `tools/test_cameras.py`: with `CARDECK_HOST` unset, the parsed default `--host` is `cardeck-cockpit.local` (expose the parser as a function if it isn't one).
-- [ ] **Step 2:** `python -m pytest -q tools/test_cameras.py` — Expected: FAIL.
+- [ ] **Step 1: Failing test** in `tools/test_cameras_tool.py`: with `CARDECK_HOST` unset, the parsed default `--host` is `cardeck-cockpit.local` (expose the parser as a function if it isn't one).
+- [ ] **Step 2:** `python -m pytest -q tools/test_cameras_tool.py` — Expected: FAIL.
 - [ ] **Step 3:** Make the changes above.
 - [ ] **Step 4:** Same command, then `pio run -e s3 -e pokedeck` — Expected: PASS, two SUCCESS.
 - [ ] **Step 5: Commit** `feat(black): the black deck's own name and hotspot address`
