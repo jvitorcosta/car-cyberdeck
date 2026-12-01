@@ -5,6 +5,13 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 
 ## [Unreleased]
 
+### Decks together
+- **Fixed:** the Pokédeck didn't follow the car light's colour: it and the black deck shared a name and
+  an address, and the yellow deck sent the colour to only one. The black deck is now
+  `cardeck-cockpit.local` (172.20.10.13): update its phone bookmark. The yellow deck sends the colour to
+  both, at once on a change; karaoke, music mode and playlists go to the main deck. Flash the black and
+  yellow decks together.
+
 ### Pokédeck
 - **Added:** the boot opening goes on after the video as on the black deck: the boot terminal types over
   it, the last frame holds until WiFi is up, the WiFi chime, the montage start sound over that frame, then

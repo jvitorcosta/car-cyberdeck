@@ -31,11 +31,12 @@ watch. All three meet on the phone's WiFi hotspot; nothing needs a server.
 | Device | Board | Build | What it does | Manual |
 |---|---|---|---|---|
 | **Black deck** | Freenove FNK0104B, ESP32-S3 2.8" | `s3` | Spotify now playing as a FireRed/Emerald battle: album art, a walking Pokémon, synced lyrics, genre badge; picks each song's colour for the lights | this page, [Architecture](docs/ARCHITECTURE.md) |
-| **Yellow deck** | ESP32-2432S028R "Cheap Yellow Display" (CYD) | `ledpanel` | Drives the car's two LED controllers over Bluetooth: a terminal-style dashboard (clock, trip time), colours and presets, switches for the black deck's karaoke view and for music mode; PS3 controller and watch control | [docs/yellow-deck.md](docs/yellow-deck.md) |
-| **Honda City** watch app | Garmin Forerunner 255 | `garmin/carlights` | The lights from the wrist: each zone's colour and level, the presets, music mode, a glance card; and a Spotify playlist picker (through the black deck) | [garmin/README.md](garmin/README.md) |
+| **Yellow deck** | ESP32-2432S028R "Cheap Yellow Display" (CYD) | `ledpanel` | Drives the car's two LED controllers over Bluetooth: a terminal-style dashboard (clock, trip time), colours and presets, switches for the main deck's karaoke view and for music mode; PS3 controller and watch control | [docs/yellow-deck.md](docs/yellow-deck.md) |
+| **Honda City** watch app | Garmin Forerunner 255 | `garmin/carlights` | The lights from the wrist: each zone's colour and level, the presets, music mode, a glance card; and a Spotify playlist picker (through the main deck) | [garmin/README.md](garmin/README.md) |
 
-The yellow deck is optional: the black deck works alone. The watch app needs the yellow deck for
-the lights and the black deck for its playlists.
+The main deck is the one that plays the music: the Pokédeck (`pokedeck`, in the works), which takes
+that part over from the black deck. The yellow deck is optional: the black deck works alone. The watch app needs the yellow deck for
+the lights and the main deck for its playlists.
 The Pokéface watch face that used to live here moved to
 [jvitorcosta/garmin-watchfaces](https://github.com/jvitorcosta/garmin-watchfaces).
 
@@ -65,11 +66,11 @@ The Pokéface watch face that used to live here moved to
   animated Pokémon; when Spotify asks the deck to slow down it shows how long to wait.
   "Waiting for a song..." shows Sonic tapping his foot on a city sidewalk at sunset. A paused
   song keeps the deck for 30 s first.
-- **Phone remote:** with `REMOTE_TOKEN` set, `http://cardeck.local/?k=<token>` on a phone on the
-  same network shows what's playing, the deck's status and a Howl button. Add it to the Home
+- **Phone remote:** with `REMOTE_TOKEN` set, `http://cardeck-cockpit.local/?k=<token>` on a phone on
+  the same network shows what's playing, the deck's status and a Howl button. Add it to the Home
   Screen for a full-screen app. "Waiting for a song..." shows the link as a QR code.
 - **Playlists from the watch:** the Honda City app's PLAYLISTS page lists your Spotify playlists
-  through the black deck (`GET /playlists`, signed) and plays the one you pick on the phone's
+  through the main deck (`GET /playlists`, signed) and plays the one you pick on the phone's
   Spotify (`GET /playlists/play`). Needs Spotify Premium and a phone with Spotify open.
 - **Song colours for the lights:** while the yellow deck's music mode is on, the black deck picks
   each song's colour (your picks, colour words, playlist tags, mood and cover) and sends it
@@ -137,7 +138,7 @@ git-ignored: copy `include/config.example.h` there first. Both decks build from 
    `pio device monitor`.
 
 **Updates over WiFi:** set `OTA_PASSWORD` (its own random string, not `REMOTE_TOKEN`), put the
-PC on the deck's network (the iPhone hotspot with `--upload-port 172.20.10.10`, or the same
+PC on the deck's network (the iPhone hotspot with `--upload-port 172.20.10.13`, or the same
 2.4 GHz home network) and run `pio run -e s3_ota -t upload`. The deck shows the progress and
 restarts into the new firmware; an interrupted upload never boots. **Keep the deck powered for
 about a minute afterwards:** the new firmware stays pending (`[ota] update pending`) until it
@@ -157,8 +158,8 @@ colours, backlight and audio.
    `MELK-…` with a service `FFF0`. The controllers' own phone app also shows the addresses. Which
    one is inside is easiest to tell by switching one off.
 2. **Configure** the same `src/config.h`: `LED_INSIDE_MAC` and `LED_OUTSIDE_MAC` (from step 1),
-   `WIFI_NETWORKS` (hotspot first), `TIMEZONE`, `REMOTE_TOKEN` (the black deck's; the yellow deck
-   joins WiFi only with it) and `BLACK_DECK_ADDR` (`172.20.10.10`, the black
+   `WIFI_NETWORKS` (hotspot first), `TIMEZONE`, `REMOTE_TOKEN` (the other decks'; the yellow deck
+   joins WiFi only with it) and `BLACK_DECK_ADDR` (`172.20.10.10`, the main
    deck's fixed address on the iPhone hotspot; a `config.h` that still says `COMPANION_DECK`
    works too).
 3. **Flash over USB:** `pio run -e ledpanel -t upload`, for every update (the yellow deck takes no
@@ -179,20 +180,22 @@ key, copy `garmin/carlights/source/Secrets.mc.example` to `Secrets.mc` (git-igno
 
 ## On the hotspot
 
-The two decks are meant to share the iPhone hotspot. There each takes a fixed address, so a
+The decks are meant to share the iPhone hotspot. There each takes a fixed address, so a
 Shortcut, the watch and a Home Screen bookmark never break (unless something already answers
 there); on any other network they use DHCP and mDNS names.
 
 | Deck | Build | On the iPhone hotspot | mDNS name (other networks) | Endpoints |
 |---|---|---|---|---|
-| Black deck | `s3` | `172.20.10.10` | `cardeck.local` | phone page `/?k=<REMOTE_TOKEN>`, `/state`, `/music`, `/karaoke` |
+| Pokédeck (main) | `pokedeck` | `172.20.10.10` | `cardeck.local` | `/link`, `/music`, `/karaoke`, `/playlists` |
+| Black deck | `s3` | `172.20.10.13` | `cardeck-cockpit.local` | phone page `/?k=<REMOTE_TOKEN>`, `/state`, `/link`, `/gauges` |
 | Yellow deck | `ledpanel` | `172.20.10.11` | `cardeck-leds.local` | `/say`, `/state`, `/presets`, `/status` ([yellow-deck.md](docs/yellow-deck.md#voice-and-http)) |
 
 - **The hotspot goes first in `WIFI_NETWORKS`.** It gets three tries at boot (~24 s, time to
   unlock the phone) and two after a drop, and the fixed addresses are pinned only on an iPhone
   hotspot. A deck that joined another network looks for the hotspot once a minute and moves to it
-  when it's in range; off the hotspot the yellow deck finds the black deck by its mDNS name.
-- **Both decks need the same `REMOTE_TOKEN`**, and so does the watch's `Secrets.mc`. Devices sign
+  when it's in range; off the hotspot the yellow deck finds both decks by their mDNS names. It sends the
+  light's colour to both; karaoke, music mode and playlists go to the main deck only.
+- **All decks need the same `REMOTE_TOKEN`**, and so does the watch's `Secrets.mc`. Devices sign
   their requests with it and never send it (see [SECURITY.md](SECURITY.md)), so update all of
   them together.
 - **Home WiFi:** the ESP32 speaks 2.4 GHz only. If the router isolates clients, or puts 2.4 and
