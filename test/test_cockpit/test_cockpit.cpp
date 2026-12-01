@@ -276,6 +276,17 @@ void test_the_text_fits_its_slots() {
     TEST_ASSERT_TRUE(PILL_Y + PILL_H < SPD_Y + SPD_CH / 2 - SPD_T / 2);
 }
 
+void test_a_demo_drive_shows_the_demo_pill_over_any_other() {
+    obdwire::Live l = city();
+    l.demo = true;
+    Scene s;
+    scene(l, false, false, 2, true, &s);
+    TEST_ASSERT_EQUAL_INT((int)Status::Demo, (int)s.status);
+    l.link = obdplan::Link::Off;
+    scene(l, false, false, -1, false, &s);
+    TEST_ASSERT_EQUAL_INT((int)Status::Demo, (int)s.status);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_the_values_read_as_text);
@@ -293,5 +304,6 @@ int main() {
     RUN_TEST(test_the_cards_keep_the_eight_pixel_margin);
     RUN_TEST(test_the_palette_is_the_yellow_decks);
     RUN_TEST(test_the_text_fits_its_slots);
+    RUN_TEST(test_a_demo_drive_shows_the_demo_pill_over_any_other);
     return UNITY_END();
 }

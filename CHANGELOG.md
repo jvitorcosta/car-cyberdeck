@@ -5,6 +5,14 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 
 ## [Unreleased]
 
+### Gauge screens: warnings and the demo mark
+- **Added:** the Suki and Trip screens warn on a hot engine (over 105 C) and on a battery under 12.0 V for a
+  minute with the engine running: `TEMP 115C` or `BATT 11.6V` in red, over the waveform on Suki and in the
+  header on Trip.
+- **Fixed:** Cockpit and Ride no longer count a low battery across a lost link or another screen as one
+  continuous minute.
+- **Fixed:** `GAUGES DEMO`'s invented values say `DEMO` on every gauge screen, not only on Ride.
+
 ### Pokédeck
 - **Added:** the boot opening goes on after the video as on the black deck: the boot terminal types over
   it, the last frame holds until WiFi is up, the WiFi chime, the montage start sound over that frame, then

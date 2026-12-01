@@ -189,10 +189,9 @@ void drawDrive(TFT_eSPI& tft, const obdwire::Live& l, uint32_t nowMs, bool whole
     const bool live = l.link == obdplan::Link::Live;
     const float rpm = live ? l.rpm : NAN, kmh = live ? l.kmh : NAN, cool = live ? l.coolC : NAN,
                 load = live ? l.load : NAN, volts = l.volts;   // the adapter's own reading, link or not
-    if (live) s_alerts.update(cool, volts, rpm, nowMs);
-    else s_alerts = drivedash::Alerts();   // no readings, no red: the values say "--"
+    s_alerts.feed(live, cool, volts, rpm, nowMs);   // no link, no red: the values say "--"
     // the link's state, top right
-    const char* tag = gaugehud::linkTag(l.link);
+    const char* tag = gaugehud::linkTag(l.link, l.demo);
     if (strcmp(tag, s_shown.tag) != 0) {
         drawTag(tag);
         strlcpy(s_shown.tag, tag, sizeof s_shown.tag);

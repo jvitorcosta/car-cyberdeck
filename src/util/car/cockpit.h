@@ -40,7 +40,7 @@ Rect region(Region r);
 
 // ---- the values ----
 enum class Zone : uint8_t { Norm, Warn, Alert };
-enum class Status : uint8_t { None, Chk, NoLink, KeyOn };   // the pill over the speed's first digit
+enum class Status : uint8_t { None, Chk, NoLink, KeyOn, Demo };   // the pill over the speed's first digit
 
 struct Card {
     char label[6] = "";

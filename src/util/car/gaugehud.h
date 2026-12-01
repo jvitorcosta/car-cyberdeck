@@ -37,7 +37,8 @@ void text(float v, int decimals, char* out, size_t n);
 int cells(float pct, int n);               // a 0..100 % bar's lit cells, rounded, clamped
 bool coolWarn(float c);                    // obdplan::coolantWarn; NAN: no
 bool battWarn(float volts, float rpm);     // obdplan::batteryWarn, engine running when rpm > 0; NAN volts: no
-const char* linkTag(obdplan::Link l);      // OFF / SEARCH / KEY ON / LIVE
+// OFF / SEARCH / KEY ON / LIVE; DEMO while the values are a simulated drive's.
+const char* linkTag(obdplan::Link l, bool demo = false);
 
 // The speed's own 7-segment digits (drawn, not a font: the unlit segments show faintly).
 // Segment bits: a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle.

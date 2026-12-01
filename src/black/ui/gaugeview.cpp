@@ -58,6 +58,7 @@ struct Shown {
     int thrCells, loadCells;
     bool pillWarn[3], pillKnown[3], shift;
     obdplan::Link link;
+    bool demo;
 };
 Shown s_shown;
 gaugehud::Peak s_peak;
@@ -106,7 +107,7 @@ void cellsRow(TFT_eSPI& tft, int x, int lit, uint16_t on, uint16_t off) {
     for (int j = 0; j < CELLS; ++j) tft.fillRect(x + j * CELL_PITCH, BAR_Y, CELL_W, CELL_H, j < lit ? on : off);
 }
 
-void header(TFT_eSPI& tft, bool shift, obdplan::Link link, const char* clock, bool frame) {
+void header(TFT_eSPI& tft, bool shift, obdplan::Link link, bool demo, const char* clock, bool frame) {
     if (frame) {
         tft.fillRect(0, 0, tft.width(), 18, PANEL);
         tft.setFreeFont(&FreeSansBoldOblique9pt7b);
@@ -134,7 +135,7 @@ void header(TFT_eSPI& tft, bool shift, obdplan::Link link, const char* clock, bo
     const uint16_t c = link == obdplan::Link::Live ? CYAN : link == obdplan::Link::NoEngine ? PINK : DIM;
     tft.fillRect(222, 1, 98, 16, PANEL);
     tft.setTextColor(c, PANEL);
-    tft.drawString(gaugehud::linkTag(link), 314, 1, 2);
+    tft.drawString(gaugehud::linkTag(link, demo), 314, 1, 2);
 }
 
 void frame(TFT_eSPI& tft) {
@@ -320,10 +321,11 @@ void drawGauges(TFT_eSPI& tft, const obdwire::Live& l, uint32_t nowMs, bool whol
     const bool shift = gaugehud::shiftOn(l.rpm, nowMs);
     char clock[6];
     clockText(clock);
-    if (whole || shift != s_shown.shift || l.link != s_shown.link || strcmp(clock, s_shown.clock) != 0)
-        header(tft, shift, l.link, clock, whole);
+    if (whole || shift != s_shown.shift || l.link != s_shown.link || l.demo != s_shown.demo || strcmp(clock, s_shown.clock) != 0)
+        header(tft, shift, l.link, l.demo, clock, whole);
     s_shown.shift = shift;
     s_shown.link = l.link;
+    s_shown.demo = l.demo;
     strlcpy(s_shown.clock, clock, sizeof s_shown.clock);
     // the ramp, block by block
     const int lit = gaugehud::lit(l.rpm);
