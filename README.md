@@ -47,7 +47,7 @@ The Pokéface watch face that used to live here moved to
   using the animated walk cycles from the PMD sprite archive.
 - **Synced lyrics** in the battle dialogue box, from LRCLIB, including accented Latin and
   Japanese/Chinese text.
-- **Karaoke view:** with the yellow deck's KARAOKE switch on, the black deck shows the song's
+- **Karaoke view:** with the yellow deck's KARAOKE switch on, the main deck shows the song's
   lyrics full screen in the yellow deck's terminal look and colours: the song and artist on one
   row at the top, the progress bar with the song's Pokémon walking on it, the line just sung, the
   current line large (up to three rows) lighting up as it is sung, and the next line under it.
@@ -72,7 +72,7 @@ The Pokéface watch face that used to live here moved to
 - **Playlists from the watch:** the Honda City app's PLAYLISTS page lists your Spotify playlists
   through the main deck (`GET /playlists`, signed) and plays the one you pick on the phone's
   Spotify (`GET /playlists/play`). Needs Spotify Premium and a phone with Spotify open.
-- **Song colours for the lights:** while the yellow deck's music mode is on, the black deck picks
+- **Song colours for the lights:** while the yellow deck's music mode is on, the main deck picks
   each song's colour (your picks, colour words, playlist tags, mood and cover) and sends it
   signed over UDP.
 

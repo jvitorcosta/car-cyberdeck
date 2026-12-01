@@ -84,7 +84,7 @@ the moment a monitor opens**
 **OTA (`s3_ota`, `obddeck_ota`) can't reach the deck**
 - The PC must be on the same 2.4 GHz network. A PC on the same SSID at 5 GHz could not reach a
   deck at 2.4 GHz on one router (band isolation): flash over USB instead.
-- On the hotspot: `--upload-port 172.20.10.10` (black) / `.12` (OBD). Windows may ask for a
+- On the hotspot: `--upload-port 172.20.10.13` (black) / `.12` (OBD). Windows may ask for a
   Python firewall exception (espota listens for the deck's call back).
 - `OTA_PASSWORD` must be set in `src/config.h` (`tools/ota_auth.py`).
 - After the upload, keep the deck powered ~1 min (`[ota] update confirmed`) or it rolls back.
