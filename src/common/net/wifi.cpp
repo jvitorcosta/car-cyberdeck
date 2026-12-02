@@ -26,10 +26,9 @@ constexpr bool BACK_OFF = true;
 constexpr bool BACK_OFF = false;
 #endif
 static netup::Rejoin s_rejoin;
-// Fixed address on the iPhone hotspot (util/hotspotip): 172.20.10.10 for the S3, .11 for the
-// yellow deck, .12 for the OBD deck, so a Home Screen bookmark of http://172.20.10.10/ keeps
-// working and the OBD deck never takes the S3's address. The Pokédeck uses the S3's (.10): it is
-// the music deck now.
+// Fixed address on the iPhone hotspot (util/hotspotip): 172.20.10.10 for the Pokedeck (the main
+// deck), .11 for the yellow deck, .12 for the OBD deck and .13 for the black deck, so a Home Screen
+// bookmark keeps working and no deck takes another's address.
 #ifdef YELLOW_DECK
 constexpr uint8_t HOTSPOT_OCTET = YELLOW_HOTSPOT_OCTET;
 #elif defined(OBD_DECK)
@@ -37,7 +36,7 @@ constexpr uint8_t HOTSPOT_OCTET = OBD_HOTSPOT_OCTET;
 #elif defined(POKEDECK)
 constexpr uint8_t HOTSPOT_OCTET = POKEDECK_HOTSPOT_OCTET;
 #else
-constexpr uint8_t HOTSPOT_OCTET = DECK_HOTSPOT_OCTET;
+constexpr uint8_t HOTSPOT_OCTET = COCKPIT_HOTSPOT_OCTET;   // the black deck
 #endif
 
 static void onPingReply(esp_ping_handle_t, void* arg) { *(volatile bool*)arg = true; }

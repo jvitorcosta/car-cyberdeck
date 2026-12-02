@@ -109,8 +109,24 @@ void test_tracker_not_answering_long_ago_still_says() {
     TEST_ASSERT_EQUAL_STRING(NOLINK_MSG, t.update(false, Gps::Unknown, 40000, 10000));
 }
 
+void test_next_check_pace() {
+    TEST_ASSERT_EQUAL_UINT32(5000, nextCheckMs(0, false));
+    TEST_ASSERT_EQUAL_UINT32(5000, nextCheckMs(9, false));   // the main deck keeps its pace
+    TEST_ASSERT_EQUAL_UINT32(5000, nextCheckMs(2, true));
+    TEST_ASSERT_EQUAL_UINT32(20000, nextCheckMs(3, true));
+}
+
+// The GPS comes from the second deck: its changes show with the main deck's link down too.
+void test_tracker_gps_without_main_link() {
+    Tracker t;
+    TEST_ASSERT_NULL(t.update(false, Gps::Fix, 20000, 0));
+    TEST_ASSERT_EQUAL_STRING(NOFIX_MSG, t.update(false, Gps::NoFix, 21000, 0));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
+    RUN_TEST(test_next_check_pace);
+    RUN_TEST(test_tracker_gps_without_main_link);
     RUN_TEST(test_never_heard_is_not_linked);
     RUN_TEST(test_linked_window);
     RUN_TEST(test_wrap);

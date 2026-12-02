@@ -163,3 +163,11 @@ def test_import_car_clear_posts_clear(monkeypatch):
     monkeypatch.setattr(cam, "deck_call", lambda host, method, path, data=None: (calls.append((method, path)), (204, ""))[1])
     assert cam.main(["--host", "deck.test", "import-car", "--clear"]) == 0
     assert calls == [("POST", "/cam/marks/clear")]
+
+
+def test_default_host_is_the_black_decks_own_name(monkeypatch):
+    seen = []
+    monkeypatch.delenv("CARDECK_HOST", raising=False)
+    monkeypatch.setattr(cam, "cmd_import_car", lambda a: seen.append(a.host) or 0)
+    assert cam.main(["import-car"]) == 0
+    assert seen == ["cardeck-cockpit.local"]

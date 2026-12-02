@@ -1,17 +1,23 @@
 #pragma once
-// The link between the two decks and the GPS state it carries, by the same rules on both: the yellow
-// deck asks the black deck's GET /link every CHECK_MS, and each deck counts the link as up while it
-// has had a valid exchange with the other within LINK_MS (three checks: one missed poll, the black
-// deck's background scan drops about one a minute, doesn't flicker it). /link's body says whether
-// the black deck's GPS (the iPhone's, over GPS 2 IP) has a fix; the yellow deck knows the GPS only
-// through it, so without a link its GPS is Unknown. Tracker turns what the yellow deck's header
-// shows into its terminal messages. PURE, host-tested.
+// The yellow deck's links to the screen decks and the GPS state they carry, by the same rules on all:
+// the yellow deck asks GET /link of the main deck (the music one) and of the black deck every
+// CHECK_MS, and each deck counts a link as up while it has had a valid exchange within LINK_MS (three
+// checks: one missed poll, the black deck's background scan drops about one a minute, doesn't flicker
+// it). /link's body says whether that deck's GPS (the iPhone's, over GPS 2 IP) has a fix; today only
+// the black deck has one, so without a link to it the GPS is Unknown. Tracker turns what the yellow
+// deck's header shows into its terminal messages. PURE, host-tested.
 #include <cstddef>
 #include <cstdint>
 
 namespace decklink {
 
 constexpr uint32_t LINK_MS = 15000, CHECK_MS = 5000;
+// The second deck, once it has missed AWAY_MISSES checks in a row, is asked this rarely: a deck that
+// isn't there costs a name lookup and a timeout each time.
+constexpr uint32_t SECOND_AWAY_MS = 20000;
+constexpr int AWAY_MISSES = 3;
+// How long until the next link check, after missesInRow misses (second: not the main deck's).
+uint32_t nextCheckMs(int missesInRow, bool second);
 // A stamp up to AHEAD_MS after now still counts as recent (see linked).
 constexpr uint32_t AHEAD_MS = 1000;
 
@@ -37,9 +43,10 @@ bool isAlert(const char* msg);
 
 // The yellow deck's link and GPS messages: one update() per loop pass with what the header shows;
 // it returns the message to show now, or nullptr. The first known state of each is silent (a deck
-// that boots linked says nothing). A link drop is silent while ">BLACK DECK NOT ANSWERING" showed
-// under LINK_MS ago (notAnsweringAt: its millis() | 1, 0 = never): that already said it. GPS
-// messages only while linked; Unknown is no change. When the link and the GPS change in one pass,
+// that boots linked says nothing). A link drop is silent while ">MAIN DECK NOT ANSWERING" showed
+// under LINK_MS ago (notAnsweringAt: its millis() | 1, 0 = never): that already said it. isLinked is
+// the main deck's link; the GPS comes from the black deck, so its messages don't wait for isLinked
+// (Unknown, which is what a lost black deck reads as, is no change). When the link and the GPS change in one pass,
 // the link's message comes now and the GPS's on the next pass.
 class Tracker {
 public:
