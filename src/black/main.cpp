@@ -10,6 +10,7 @@
 #include "core/nettask.h"
 #include "core/mem.h"
 #include "ui/screen_now.h"
+#include "ui/opening.h"
 #include "ui/karaokeview.h"
 #include "ui/gaugeview.h"
 #include "ui/sukiview.h"
@@ -26,8 +27,6 @@
 #include "ui/pokeball.h"
 #include "ui/lyricmsg.h"
 #include "../common/ui/backlight.h"
-#include "ui/bootscene.h"
-#include "ui/intro.h"
 #include "../util/black/idlesprite.h"
 #include "core/media.h"
 MEDIA_DECL(data_idle_bin);   // Sonic on "Waiting for a song..." (tools/gen_idle_sprite.py), else empty
@@ -35,7 +34,6 @@ MEDIA_DECL(data_backdrop_bin); // Green Hill Zone behind the update screen (tool
 MEDIA_DECL(data_shadow_bin); // Shadow skating on its rail (tools/gen_shadow_rider.py)
 #include "../util/black/backdrop.h"
 #include "../util/black/ridersprite.h"
-#include "audio/greeting.h"
 #include "ui/theme.h"
 #include "../util/common/daynight.h"
 #include "../util/black/linkstatus.h"
@@ -55,9 +53,6 @@ MEDIA_DECL(data_shadow_bin); // Shadow skating on its rail (tools/gen_shadow_rid
 #include "../util/black/netplan.h"
 #include "../util/black/idlewait.h"
 #include <Preferences.h>
-#include "../util/black/intropick.h"
-#include "../util/black/soundpick.h"
-#include "ui/carlook.h"
 #include "images/art.h"
 #include "images/walksprite.h"
 #include <esp_system.h>
@@ -178,64 +173,6 @@ static void drawKaraokeView(const AppState& view, const shared::KaraokeLines& k,
     ui::drawKaraokeWalker(s_tft, view, animMs, step);
 }
 
-// This boot's opening (util/intropick): random, never last boot's (NVS "boot"/"last"), only
-// from what the build has. -D INTRO_FORCE=\"kiss\" (or honda, mcqueen, max) forces one for testing.
-static intropick::Opening pickOpening(bool haveKiss, bool haveMcQueen, bool haveMax) {
-    Preferences p;
-    p.begin("boot", false);
-    const int last = p.getInt("last", -1);
-    int o = -1;
-#ifdef INTRO_FORCE
-    o = intropick::forced(intropick::parse(INTRO_FORCE), haveKiss, haveMcQueen, haveMax);
-#endif
-    if (o < 0) o = intropick::pick(esp_random(), last, haveKiss, haveMcQueen, haveMax);
-    p.putInt("last", o);
-    p.end();
-    Serial.printf("[boot] opening: %s\n", intropick::name((intropick::Opening)o));
-    return (intropick::Opening)o;
-}
-
-// This boot's drive greeting, montage start, Honda logo and WiFi-connected sounds (util/soundpick):
-// one clip of each roster (data/drive.snd, opener.snd, finale.snd, connect.snd), never last boot's
-// (NVS "boot"/"drive", "opener", "finale", "connect"); the montage start only among the clips that
-// end before the logo's starts.
-// The drive's is picked only for the Honda's opening. -D SOUND_FORCE=\"drive:3,opener:0\" forces
-// roster indices for testing. A slot without a roster plays its single file (audio/greeting).
-static void pickSounds(intropick::Opening opening) {
-    using greeting::Slot;
-    static const char* const KEYS[4] = {"drive", "opener", "finale", "connect"};
-    Preferences p;
-    p.begin("boot", false);
-    int picked[4] = {-1, -1, -1, -1};
-    const auto choose = [&](Slot s, const bool* ok) {
-        const int n = greeting::rosterCount(s);
-        int i = soundpick::pick(esp_random(), p.getInt(KEYS[s], -1), n, ok);
-#ifdef SOUND_FORCE
-        const int f = soundpick::forced(SOUND_FORCE, KEYS[s], n);
-        if (f >= 0) i = f;
-#endif
-        greeting::pick(s, i);
-        if (i >= 0) p.putInt(KEYS[s], i);
-        picked[s] = i;
-    };
-    choose(greeting::FINALE, nullptr);                // first: the opener must end before it
-    bool fits[soundpick::MAX];
-    const int openers = greeting::rosterCount(greeting::OPENER);
-    for (int i = 0; i < openers && i < soundpick::MAX; ++i)
-        fits[i] = bootscene::openerFits(greeting::rosterMs(greeting::OPENER, i), greeting::finaleMs());
-    choose(greeting::OPENER, fits);
-    if (opening == intropick::HONDA) choose(greeting::DRIVE, nullptr);
-    choose(greeting::CONNECT, nullptr);
-    p.end();
-    const auto label = [&](Slot s) {
-        return !greeting::rosterCount(s) ? "file" : picked[s] < 0 ? "-" : greeting::rosterName(s, picked[s]);
-    };
-    Serial.printf("[boot] sounds: drive=%s opener=%s finale=%s connect=%s\n", label(greeting::DRIVE),
-                  label(greeting::OPENER), label(greeting::FINALE), label(greeting::CONNECT));
-}
-
-static void playOpening();
-
 void setup() {
     Serial.begin(115200);
     delay(200);
@@ -272,13 +209,6 @@ void setup() {
         Serial.println("[spotify] no refresh token in src/config.h: run tools/spotify_auth.py");
         for (;;) delay(1000);
     }
-    // One random opening (pickOpening): the kiss or Max Verstappen video (ui/intro, its own task,
-    // the boot terminal over it), or the night drive with the Honda or McQueen and their greeting; all of them end
-    // in the photo montage. WiFi connects and the network task logs into Spotify underneath. The S3 has heap to spare (~230 KB largest block), so the login and polls run
-    // under the scenes (the network task's late-WiFi path: spclient::begin + netclock::begin).
-    // setup() never blocks on the login: when the scene ends the deck shows at once, the song as
-    // soon as the first poll lands. (Logging in here left the scene's faded last frame, i.e. a
-    // black screen, up for as long as a slow hotspot took.)
     media::begin();
     const media::Blob idle = MEDIA(data_idle_bin, "idle.bin");
     Serial.println(idlesprite::parse(idle.data, idle.size)
@@ -288,66 +218,24 @@ void setup() {
                                                        : "[ota] update screen: battle box");
     const media::Blob rider = MEDIA(data_shadow_bin, "shadow.bin");
     if (ridersprite::parse(rider.data, rider.size)) Serial.println("[ota] Shadow skates the rail");
-    if (quiet) {
-        // The network task restarted the deck to heal it (util/quietboot), most likely mid-drive
-        // without the hotspot: no opening, no greeting and no WiFi wait here. The status screen
-        // shows at once ("No WiFi..." while there is none) and the task connects underneath, as it
-        // does for a late hotspot.
-        nettask::start();
-    } else {
-        playOpening();
-    }
-    // Speed cameras (car/camsvc): the list from NVS and the phone's GPS on its own small task; it
-    // runs with the remote off too (the speaker needs no web page). The sound (car/camsound) listens
-    // from before the first fix.
+    // The OBD link and the cameras first, then the network task on every boot: it joins WiFi
+    // (hotspot first), logs into Spotify and polls underneath. Nothing here waits for WiFi, so a
+    // drive without the phone still gets its gauges. Then the silent montage (ui/opening) unless
+    // this is a quiet boot (the network task's self-heal restart, util/quietboot, most likely
+    // mid-drive): that goes straight to the screens. Camera alerts draw only from loop(), so none
+    // can draw over the montage; their sound may play under it.
     camsound::begin();
     camsvc::onStage(camsound::onStage);
     camsvc::begin();
-    gauges::begin();   // the GAUGES switch and the OBD link (car/gauges, -D OBD_LINK): before /obd
+    gauges::begin();   // the GAUGES switch (on at boot) and the OBD link (car/gauges, -D OBD_LINK)
     mem::log("obd link");
-    remote::begin(bootscene::active);
-    ota::begin(COCKPIT_MDNS_NAME, bootscene::active);
-    // The UI loop is watched from here (the core feeds it before each loop()); setup()'s waits for
-    // the opening and the WiFi are not.
+    nettask::start();
+    if (!quiet) opening::play(s_tft);
+    const auto busy = [] { return false; };   // nothing holds the display once setup() ends
+    remote::begin(busy);
+    ota::begin(COCKPIT_MDNS_NAME, busy);
+    // The UI loop is watched from here (the core feeds it before each loop()); the opening is not.
     enableLoopWDT();
-}
-
-// The boot's opening, its greeting and the WiFi connect under it; back when the display is free.
-static void playOpening() {
-    carlook::Look mcqueen;
-    const bool haveMcQueen = carlook::mcqueen(&mcqueen);
-    const intropick::Opening opening = pickOpening(intro::available(intropick::KISS), haveMcQueen,
-                                                   intro::available(intropick::MAX));
-    const bool video = intropick::isVideo(opening);
-    greeting::choose(intropick::greetingFor(opening));
-    pickSounds(opening);
-    const bootscene::Opts opts{opening == intropick::MCQUEEN ? mcqueen : carlook::honda(),
-                               !video};
-    if (video) {
-        intro::start(s_tft, net::isOnline, opening);
-    } else {                              // the drive covers the WiFi connect (the screen'd be black)
-        greeting::play();
-        bootscene::start(s_tft, net::isOnline, opts);
-    }
-    const bool wifi = net::connectAny();
-    if (wifi) {
-        mem::log("boot+wifi");
-        netclock::begin();                // the clock (night palette) right away, not after login
-        nettask::start();                 // logs in, then polls
-    } else {
-        // The network task retries WiFi underneath; the terminal says RETRYING... (a video holds
-        // its last frame, the car cruises) until it's up. Started before intro::wait(), which
-        // waits for WiFi.
-        bootscene::setCaption("WiFi not found - retrying...");
-        nettask::start();
-    }
-    if (video) {
-        intro::wait();                    // over, and online (the last frame holds till then)
-        greeting::play();                 // no greeting: waits for the intro's sound (one output)
-        bootscene::start(s_tft, net::isOnline, opts);   // straight to the montage
-    }
-    if (wifi) bootscene::setCaption("Connecting to Spotify...");
-    bootscene::waitDone();                // the display is ours again
 }
 
 // Status screen text when Spotify can't be polled: whose fault it is (util/linkstatus).
@@ -452,10 +340,6 @@ static bool updateDayNight() {
 }
 
 void loop() {
-    if (bootscene::active()) {   // boot scene still on screen (WiFi wasn't up at boot)
-        delay(20);
-        return;
-    }
     serialcmd::tick(s_tft);   // desk commands: GAUGES ON / OFF / DEMO, SHOT
     static uint32_t lastStackLog = 0;      // the loop task's stack use (8 KB default), once a minute
     if (millis() - lastStackLog >= 60000) {
