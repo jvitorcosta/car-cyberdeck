@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <cmath>
 #include <cstring>
+#include "../../util/car/drivedash.h"
 #include "../../util/car/gaugehud.h"
 #include "../../util/car/sprint.h"
 #include "../../util/car/streetface.h"
@@ -30,12 +31,15 @@ sukihud::Art s_art;
 uint16_t* s_buf = nullptr;   // one region's pixels (PSRAM)
 sprint::Timer s_sprint;
 streetface::Trace s_trace;
+drivedash::Alerts s_alerts;
 struct Shown {
     char bat[8], thr[8], h2o[8], iat[8], clock[6], st3[12], st2[12], st1[8], speed[4], rpm[8], load[6];
     int tach, loadH;
     bool loadHot;
     obdplan::Link link;
     uint32_t waveTick;
+    char warn[12];
+    bool demo;
 } s_shown;
 
 void push(TFT_eSPI& tft, Rect r) { tft.pushImage(r.x, r.y, r.w, r.h, s_buf); }
@@ -56,7 +60,9 @@ void value(float v, int decimals, const char* suffix, char* out, size_t n) {
     if (std::isfinite(v)) strlcat(out, suffix, n);
 }
 
-void wave(TFT_eSPI& tft) {
+constexpr int DEMO_W = 27, DEMO_H = 10;   // the waveform window's corner a demo's tag keeps
+
+void wave(TFT_eSPI& tft, bool demo) {
     const Rect r = sukihud::WAVE;
     sukihud::background(s_art, r, s_buf);
     const int mid = r.y + r.h / 2, hMax = r.h / 2 - 2;
@@ -66,7 +72,33 @@ void wave(TFT_eSPI& tft) {
         if (h < 0) sukihud::capsule(r, s_buf, cx, mid - 1, mid + 1, 3, WAVE_DOT, 0);
         else sukihud::capsule(r, s_buf, cx, mid - h - 2, mid + h + 2, 3, PINK, CORE);
     }
-    push(tft, r);
+    if (!demo) {
+        push(tft, r);
+        return;
+    }
+    // around the tag, so it never blinks: the rows beside it, then the rows below
+    for (int row = 0; row < DEMO_H; ++row)
+        tft.pushImage(r.x + DEMO_W, r.y + row, r.w - DEMO_W, 1, s_buf + row * r.w + DEMO_W);
+    tft.pushImage(r.x, r.y + DEMO_H, r.w, r.h - DEMO_H, s_buf + DEMO_H * r.w);
+}
+
+// A coolant or battery warning takes the waveform's window; a simulated drive says so in its corner.
+void window(TFT_eSPI& tft, const char* warn, bool demo) {
+    const Rect r = sukihud::WAVE;
+    if (warn[0]) {
+        tft.fillRect(r.x, r.y, r.w, r.h, TAG);
+        tft.setTextColor(TFT_WHITE, TAG);
+        tft.setTextDatum(MC_DATUM);
+        tft.drawString(warn, r.x + r.w / 2, r.y + r.h / 2, 4);
+    } else {
+        wave(tft, demo);
+    }
+    if (demo) {
+        tft.fillRect(r.x, r.y, DEMO_W, DEMO_H, TAG_BG);
+        tft.setTextColor(TFT_WHITE, TAG_BG);
+        tft.setTextDatum(TL_DATUM);
+        tft.drawString("DEMO", r.x + 1, r.y + 1, 1);
+    }
 }
 
 void tach(TFT_eSPI& tft, int lit) {
@@ -115,12 +147,17 @@ void drawSuki(TFT_eSPI& tft, const obdwire::Live& l, uint32_t nowMs, bool whole)
     const bool live = l.link == obdplan::Link::Live;
     s_sprint.update(live ? l.kmh : NAN, nowMs);
     s_trace.update(live ? l.rpm : NAN, nowMs);
-    // the waveform: when the trace took a sample
-    if (whole || s_trace.samples() != s_shown.waveTick) {
-        wave(tft);
-        s_shown.waveTick = s_trace.samples();
-    }
+    // the waveform, when the trace took a sample; or the warning, when it changes
+    s_alerts.feed(live, l.coolC, l.volts, l.rpm, nowMs, l.demo);
     char t[12];
+    drivedash::warning(s_alerts.coolant(), s_alerts.volts(), l.coolC, l.volts, t, sizeof t);
+    const bool changed = strcmp(t, s_shown.warn) != 0 || l.demo != s_shown.demo;
+    if (whole || changed || (!t[0] && s_trace.samples() != s_shown.waveTick)) {
+        window(tft, t, l.demo);
+        s_shown.waveTick = s_trace.samples();
+        strlcpy(s_shown.warn, t, sizeof s_shown.warn);
+        s_shown.demo = l.demo;
+    }
     // the FD / HD lines
     value(l.volts, 1, "", t, sizeof t);
     textRegion(tft, sukihud::BAT, sukihud::F_SMALL, sukihud::BAT.x, Align::Left, t, s_shown.bat, sizeof s_shown.bat, whole);

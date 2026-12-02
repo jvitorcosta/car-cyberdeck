@@ -325,6 +325,14 @@ void test_keys_change_only_with_what_a_region_shows() {
     TEST_ASSERT_EQUAL_UINT32(key(s1, R_RIB0), key(s2, R_RIB0));
 }
 
+// A demo says DEMO in every phase, its link-less first seconds too.
+void test_the_state_tag() {
+    TEST_ASSERT_EQUAL_STRING("RIDE", sukiride::stateTag(true, false));
+    TEST_ASSERT_EQUAL_STRING("NO LINK", sukiride::stateTag(false, false));
+    TEST_ASSERT_EQUAL_STRING("DEMO", sukiride::stateTag(true, true));
+    TEST_ASSERT_EQUAL_STRING("DEMO", sukiride::stateTag(false, true));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_parse_takes_a_whole_file_and_nothing_else);
@@ -339,5 +347,6 @@ int main() {
     RUN_TEST(test_regions_draw_what_the_whole_screen_draws);
     RUN_TEST(test_the_art_cel_and_dimming);
     RUN_TEST(test_keys_change_only_with_what_a_region_shows);
+    RUN_TEST(test_the_state_tag);
     return UNITY_END();
 }

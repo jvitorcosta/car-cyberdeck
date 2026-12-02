@@ -126,6 +126,10 @@ void test_header_and_status() {
     TEST_ASSERT_EQUAL_STRING("", tripticker::label(Cell::COUNT));
 }
 
+void test_a_demo_status() {
+    TEST_ASSERT_EQUAL_STRING("DEMO", tripticker::status(obdplan::Link::Live, true));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_a_live_trip);
@@ -134,5 +138,6 @@ int main() {
     RUN_TEST(test_values_fit_five_characters);
     RUN_TEST(test_low_range_is_red);
     RUN_TEST(test_header_and_status);
+    RUN_TEST(test_a_demo_status);
     return UNITY_END();
 }

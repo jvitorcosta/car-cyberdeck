@@ -30,7 +30,7 @@ and the code disagree: the code wins.
 | Env | Board | Partitions | What it is | Upload |
 |---|---|---|---|---|
 | `s3` (default) | esp32-s3-devkitc-1, `qio_opi`, 16 MB | `partitions_s3.csv` | black deck firmware | USB (native) |
-| `s3_ota` | same | same | black deck over WiFi | espota to `cardeck.local` or `--upload-port 172.20.10.10`, `OTA_PASSWORD` |
+| `s3_ota` | same | same | black deck over WiFi | espota to `cardeck-cockpit.local` or `--upload-port 172.20.10.13`, `OTA_PASSWORD` |
 | `hwcheck_s3` | same | same | S3 display/backlight/PSRAM/codec check | USB |
 | `ledpanel` | esp32dev | `min_spiffs.csv` | yellow deck firmware | USB only (`NO_WIFI_UPDATES`) |
 | `ledpanel_probe` | esp32dev | `min_spiffs.csv` | yellow deck + IR effect probe | USB |

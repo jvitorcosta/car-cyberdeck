@@ -24,5 +24,5 @@ bool alert(Cell c, const obdwire::Live& l);
 // "> TRIP · 07 MIN" (the trip's whole minutes, in Latin-1: '\xB7' is the dot, as the VT323 tables
 // have it), and the link's word for the top right: "OK" while live, else gaugehud::linkTag.
 void header(const obdwire::Live& l, char* out, size_t n);
-const char* status(obdplan::Link link);
+const char* status(obdplan::Link link, bool demo = false);   // "DEMO" for a simulated drive
 }  // namespace tripticker

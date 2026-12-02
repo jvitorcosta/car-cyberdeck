@@ -300,7 +300,7 @@ void test_prompt_line_fits() {
     TEST_ASSERT_EQUAL_STRING(">LAST TRIP 999.9 KM 99:59", last);
     for (const char* m : {static_cast<const char*>(last), PROMPT_IDLE, ">INSIDE: NO LINK", ">OUTSIDE: LINKED",
                           ">PURPURA APPLIED", ">LIGHTS: NO LINK", ">KARAOKE ON", ">KARAOKE OFF",
-                          ">KARAOKE: CONNECTING...", ">BLACK DECK NOT ANSWERING",
+                          ">KARAOKE: CONNECTING...", ">MAIN DECK NOT ANSWERING",
                           ">MUSIC ON", ">MUSIC OFF", MUSIC_WAITING, MUSIC_NO_SIGNAL,
                           ">DECK: LINKED", ">DECK: NO LINK", ">GPS: FIX", ">GPS: NO FIX",
                           "LINK 2/2", ">LINK 2/2", ">OUTSIDE: NO LINK", ">INSIDE: NO LINK", ">NO LINK",

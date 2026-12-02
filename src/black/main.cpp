@@ -16,6 +16,7 @@
 #include "ui/driveview.h"
 #include "ui/sukirideview.h"
 #include "ui/cockpitview.h"
+#include "ui/wheelview.h"
 #include "ui/tripview.h"
 #include "car/gauges.h"
 #include "core/serialcmd.h"
@@ -305,7 +306,7 @@ void setup() {
     gauges::begin();   // the GAUGES switch and the OBD link (car/gauges, -D OBD_LINK): before /obd
     mem::log("obd link");
     remote::begin(bootscene::active);
-    ota::begin(REMOTE_NAME, bootscene::active);
+    ota::begin(COCKPIT_MDNS_NAME, bootscene::active);
     // The UI loop is watched from here (the core feeds it before each loop()); setup()'s waits for
     // the opening and the WiFi are not.
     enableLoopWDT();
@@ -572,6 +573,10 @@ void loop() {
                 int codes = -1;
                 const bool lamp = gauges::lamp(&codes);
                 ui::drawCockpit(s_tft, gauges::live(), codes, lamp, millis(), karaoke::themeLight(), all);
+            } else if (sc == drivedash::Screen::Wheel && ui::wheelReady(s_tft)) {   // no film art either
+                int codes = -1;
+                const bool lamp = gauges::lamp(&codes);
+                ui::drawWheel(s_tft, gauges::live(), codes, lamp, millis(), karaoke::themeLight(), all);
             } else if (sc == drivedash::Screen::Drive && ui::driveReady(s_tft)) ui::drawDrive(s_tft, gauges::live(), millis(), all);
             else if (sc == drivedash::Screen::Trip && ui::tripReady(s_tft)) ui::drawTrip(s_tft, gauges::live(), all);
             else if (sc == drivedash::Screen::Ride && ui::rideReady())   // the film's art is in the app

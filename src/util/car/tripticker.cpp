@@ -69,7 +69,7 @@ void header(const obdwire::Live& l, char* out, size_t n) {
     snprintf(out, n, "> TRIP \xB7 %02lu MIN", (unsigned long)min);
 }
 
-const char* status(obdplan::Link link) {
-    return link == obdplan::Link::Live ? "OK" : gaugehud::linkTag(link);
+const char* status(obdplan::Link link, bool demo) {
+    return !demo && link == obdplan::Link::Live ? "OK" : gaugehud::linkTag(link, demo);
 }
 }  // namespace tripticker

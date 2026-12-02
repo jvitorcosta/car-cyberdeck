@@ -6,7 +6,7 @@
 
 namespace drivedash {
 
-static const char* const NAMES[(int)Screen::COUNT] = {"suki", "drive", "trip", "ride", "cockpit"};
+static const char* const NAMES[(int)Screen::COUNT] = {"suki", "drive", "trip", "ride", "cockpit", "wheel"};
 
 const char* name(Screen s) { return (int)s < (int)Screen::COUNT ? NAMES[(int)s] : "?"; }
 
@@ -104,6 +104,29 @@ void Alerts::update(float coolC, float volts, float rpm, uint32_t nowMs) {
     }
     low_ = false;
     if (volt_ && volts >= VOLT_OFF) volt_ = false;
+}
+
+void Alerts::feed(bool live, float coolC, float volts, float rpm, uint32_t nowMs, bool demo) {
+    if (!live || demo != demo_) {
+        *this = Alerts{};
+        demo_ = demo;
+        if (!live) return;
+    }
+    if (nowMs - fedAt_ > GAP_MS) low_ = false;
+    fedAt_ = nowMs;
+    update(coolC, volts, rpm, nowMs);
+}
+
+bool warning(bool coolBad, bool voltBad, float coolC, float volts, char* out, size_t n) {
+    if (!out || n == 0) return false;
+    out[0] = '\0';
+    if (!coolBad && !voltBad) return false;
+    const char* word = coolBad ? "TEMP" : "BATT";
+    const float v = coolBad ? coolC : volts;
+    if (!std::isfinite(v)) snprintf(out, n, "%s --", word);
+    else if (coolBad) snprintf(out, n, "%s %ldC", word, std::lround(v));
+    else snprintf(out, n, "%s %.1fV", word, (double)v);
+    return true;
 }
 
 void rpmText(float rpm, char* out, size_t n) {

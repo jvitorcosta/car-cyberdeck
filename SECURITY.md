@@ -37,22 +37,22 @@ instead, with steps to reproduce and the board and version (first serial line,
   password never does (espota answers a challenge with it). Updates are off while `OTA_PASSWORD`
   is empty. Anyone with it, on the deck's network, can flash firmware that reads `src/config.h`
   back out, so make it long and random and don't reuse it. Updates aren't signed.
-- **Devices sign; only the phone sends the token.** The yellow deck's requests to the black deck
+- **Devices sign; only the phone sends the token.** The yellow deck's requests to the screen decks
   (`/state`, `/music`) and the Garmin app's to the yellow deck (`/say`, `/state`, `/presets`,
-  `/status`) and to the black deck (`/playlists`, `/playlists/play`) carry `t=<unix s>&n=<nonce>&sig=<HMAC-SHA256(REMOTE_TOKEN, method|path|params|t|n),
+  `/status`) and to the main deck (`/playlists`, `/playlists/play`) carry `t=<unix s>&n=<nonce>&sig=<HMAC-SHA256(REMOTE_TOKEN, method|path|params|t|n),
   16 bytes>` instead of the token (`src/util/wire/sigreq.h`, checked against RFC 4231 in
   `test/test_hmac256`). A deck accepts a signature within 2 minutes of its own clock, once (a ring of
   the last 32 nonces; older times are refused outright), compares it in constant time and never logs
   it. Someone who takes a deck's hotspot address, or sniffs the hotspot, learns nothing reusable from
   them. Before a deck's first SNTP answer it can't check a signature (503), and the yellow deck sends
-  nothing to the black deck until its own clock is set: it never falls back to the token. The
+  nothing to the screen decks until its own clock is set: it never falls back to the token. The
   bearer `?k=` stays accepted on those routes because **a plain link and the Home Screen page can't
   compute an HMAC**; those still put the token in plain-HTTP URLs, and anyone who sniffs one of them
   on the hotspot has it. The responses aren't signed (they carry nothing secret). On the hotspot the
-  yellow deck looks the black deck up by mDNS when its fixed address stops answering as the deck.
+  yellow deck looks a screen deck up by mDNS when its fixed address stops answering as that deck.
 - **Music mode's UDP palettes are signed too** (`src/util/wire/musicwire.h`): an 8-byte HMAC tag
   with `REMOTE_TOKEN`, a random boot id and a counter that must rise. The yellow deck takes only the
-  boot id the black deck proves in its `/music` reply (an HMAC over the id and the nonce of the
+  boot id the main deck proves in its `/music` reply (an HMAC over the id and the nonce of the
   yellow deck's own signed request), so a spoofed source address, a recorded packet, or one from an
   earlier boot can't set the car's lights.
 - **The HMAC fails closed.** It is our own SHA-256 (no heap: mbedTLS's HMAC allocates, and the black

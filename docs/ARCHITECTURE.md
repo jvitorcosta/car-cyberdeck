@@ -165,8 +165,8 @@ Its web server (port 80) answers `GET /` (the phone page) and `GET /icon.png`, b
   Shadow skating its tip (`data/shadow.bin` from `tools/gen_shadow_rider.py`; two jet glows
   without it), else the battle box with its EXP bar.
 - **Phone remote** (`net/remote`, `util/remotegate`, `util/howl`, `util/statejson`,
-  `util/qrfit`) — off unless `REMOTE_TOKEN` is set. A page on port 80 (`http://cardeck.local/`,
-  mDNS; `172.20.10.10` on the iPhone hotspot, `util/hotspotip`) served by its own idle-priority
+  `util/qrfit`) — off unless `REMOTE_TOKEN` is set. A page on port 80 (`http://cardeck-cockpit.local/`,
+  mDNS; `172.20.10.13` on the iPhone hotspot, `util/hotspotip`) served by its own idle-priority
   task, never the UI loop. It reads `GET /state` every 5 s (now playing, the deck's status,
   network, the sound buttons) and has a Home Screen icon (`GET /icon.png`, public). `POST
   /play?clip=howl` checks the token, one play per 3 s, `409` while a clip plays. The
@@ -254,8 +254,8 @@ One file, `src/yellow/ledpanel.cpp`, with its touch layer (`yellow/touch`), font
 | `loop()` | 1 | owns the screen and the lights' state: touch (`util/{touchcal,touchmap,touchguard,tapguard}`), the PS3 controller's input (`Ps3.data`, written by the Bluetooth task), the IR remote's keys (`lib/irrx` over IRremote, NEC only, on GPIO 27; `util/yellow/irkeys`), the screens (Menu, Lights: `util/deckmenu`, `yellow/ui/termlayout`), voice jobs from the server, music mode's looks, the theme (`util/termpal`), night (`util/daynight`, `ui/backlight`; the screen is in `util/termpal`'s night palette all day), saves to NVS |
 | `leds-link` | 0 | connects the two LED controllers (`yellow/elklink` on Bluedroid's GATT client, sharing the stack with the PS3 controller's Bluetooth Classic; service FFF0, characteristic FFF3, written by handle; frames from `util/elkcmd`) in rounds 5 s apart, doubling to 60 s while one is missing. The PS3 controller connects by itself (PS button) |
 | `voice` | 1, idle | joins WiFi (`net/wifi`), then the web server: `/say`, `/state`, `/presets`, `/status`; a `/say` goes to `loop()` through a one-slot queue with a sequence number, and the handler waits for its reply |
-| `deck` | 1, idle | 6 KB of stack; sends the black deck its keep-alives: `GET /music?on=1` while music mode is on and `GET /karaoke?on=1` while the KARAOKE switch is on, each every 10 s (`on=0` once when switched off); the link check `GET /link` every 5 s whatever else it asks; and an IR remote's music key: `GET /playlists/play?id=..&shuffle=1`, waiting up to 16 s, the last press winning. Every valid answer stamps the link (`deckAnswered`, `util/common/decklink`) |
-| `music` | 1, idle | while music mode is on: a UDP socket on port 4210 that takes the black deck's signed palettes (`util/wire/musicwire`) |
+| `deck` | 1, idle | 6 KB of stack; sends the main deck its keep-alives: `GET /music?on=1` while music mode is on and `GET /karaoke?on=1` while the KARAOKE switch is on, each every 10 s (`on=0` once when switched off); both screen decks the link check `GET /link?light=N`, at once on a change of light, else every 5 s (the black deck's every 20 s after 3 misses); and an IR remote's music key: `GET /playlists/play?id=..&shuffle=1`, waiting up to 16 s, the last press winning. Every valid answer stamps that deck's link (`deckAnswered`, `util/common/decklink`) |
+| `music` | 1, idle | while music mode is on: a UDP socket on port 4210 that takes the main deck's signed palettes (`util/wire/musicwire`) |
 
 The deck does lights, the karaoke switch, music mode and the watch's routes only: Bluedroid's dual mode
 (Classic for the PS3 controller, LE for the lights) left it ~30 KB of heap with WiFi up (~44-52 KB since the lyrics and the `/state` poll moved to the black deck), so the
@@ -274,10 +274,11 @@ OBD deck's). Each task's stack is sized from the `[mem]` line's high-water marks
 - **Prompt line**: every screen's bottom row (`deckmenu::PROMPT_BAND`, under a rule at y 219): a
   message while one shows, else the main screen's `>` or music mode's line, Lights' link state
   (`>LINK 2/2`), the touch calibration's steps; the block cursor after it.
-- **Link to the black deck** (`util/common/decklink`): linked while a valid answer came within
-  15 s; `GET /link`'s body carries the GPS's fix. The header's tags show both, and
-  `decklink::Tracker` turns their changes into prompt-line messages (`>DECK: NO LINK`,
-  `>GPS: NO FIX`; silent for the first state and right after `>BLACK DECK NOT ANSWERING`).
+- **Links to the screen decks** (`util/common/decklink`): each deck is linked while it gave a valid
+  answer within 15 s. The header's DECK tag is the main deck's link; the GPS tag is the fix in the
+  black deck's `GET /link` body (the GPS is there). `decklink::Tracker` turns their changes into
+  prompt-line messages (`>DECK: NO LINK`, `>GPS: NO FIX`; silent for the first state, and no link
+  message right after `>MAIN DECK NOT ANSWERING`).
 - **Karaoke** (the switch only): an on/off state flipped by a tap, the PS3 controller's cross,
   voice or the watch (`util/ledvoice`), not kept over a reboot. The `deck` task sends
   `GET /karaoke?on=1&light=N` (the INSIDE light's shown swatch, the one its own theme takes; -1 while it is off) at once, every
@@ -294,8 +295,9 @@ OBD deck's). Each task's stack is sized from the `[mem]` line's high-water marks
   through `elkcmd::speed` / `effect` (the outside light's second frame 1 s after its first), only
   when `elkcmd::EFFECTS` is on (`LED_EFFECTS`, off by default since 2026-11-14: the deck then sends
   power and colour only, and the welcome is skipped too).
-- **Network** (`net/wifi`, `util/{roam,netup,hotspotip,deckaddr}`): the black deck at
-  `BLACK_DECK_ADDR` on the hotspot, by mDNS (`cardeck`) elsewhere, kept through blips.
+- **Network** (`net/wifi`, `util/{roam,netup,hotspotip,deckaddr}`): the main deck at
+  `BLACK_DECK_ADDR` on the hotspot, by mDNS (`cardeck`) elsewhere; the black deck at
+  `172.20.10.13` / `cardeck-cockpit`; each address kept through blips, in NVS (`deck`).
 - **Memory**: no PSRAM, so everything that downloads uses fixed buffers
   and plain HTTP (no TLS next to Bluetooth and WiFi).
 - **Flash**: `min_spiffs.csv`, two 1.9 MB app slots for the boot guard (updates go over USB only,
@@ -319,25 +321,33 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   partition (git-ignored film art from `tools/gen_suki_hud.py`): the film monitor as the background,
   each value redrawn in its own region only when it changes, through one PSRAM region buffer. The
   file format, text blending, capsules and layout are `util/car/sukihud`; the 0-100 timer is
-  `util/car/sprint` (both host-tested).
+  `util/car/sprint` (both host-tested). A coolant or battery alert takes the waveform's window, and
+  `GAUGES DEMO` says DEMO in its corner.
 - `ui/sukirideview`: the HUD's Ride screen, the fourth GAUGES screen: the film art recoloured to the deck's
   theme, with the girl animated by the true speed, the speed card with a 13-sample RPM trace, the estimated
   gear, km/l, intake air, trip km and the THR, COOL and BATT bars. The art (`sukiride.bin`, from
   `tools/gen_suki_ride.py`, git-ignored) is linked into the app; a build without it falls back to the other
   screens (`ui::rideReady()`). Region buffer in PSRAM, a region pushed when its key changed. The scene and
   drawing are `util/car/sukiride` (host-tested).
-- `ui/driveview`: the HUD's Drive dash, the second GAUGES screen (screens: Suki 0, Drive 1, Trip 2, Ride 3, Cockpit 4; NVS `hud`/`screen`, set by
+- `ui/driveview`: the HUD's Drive dash, the second GAUGES screen (screens: Suki 0, Drive 1, Trip 2, Ride 3, Cockpit 4, Wheel 5; NVS `hud`/`screen`, set by
   `/gauges?screen=` or `GAUGES SCREEN`, refused while moving). A PSRAM frame sprite over a baked
   background, each part pushed when it changes. The maths is `util/car/drivedash` (host-tested).
 - `ui/tripview`: the HUD's Trip ticker, the third GAUGES screen, in the green VT323 terminal look:
   six cells from the trip and the fuel book. A PSRAM frame sprite, a cell pushed when its text
-  changes. The text is `util/car/tripticker` (host-tested).
+  changes. A coolant or battery alert takes the header, white on red. The text is `util/car/tripticker` (host-tested).
 - `ui/cockpitview`: the fifth GAUGES screen, Cockpit (the full-height Split Cockpit): the speed in 112 px
   seven-segment cells, KM/H and RPM, a 16-capsule tach with a 0-7 scale, trip and range, and five cards (COOL,
   BATT, KM/L as the trip's average, THR, LOAD) as hairline-ruled rows with tick bars (filled boxes only on an alert), in VT323 and
   the yellow deck's colours on its pure black. No film art, so any build has it.
   A 320 x 240 PSRAM frame sprite, a region pushed when its key changed. The layout, text, palette and keys are
   `util/car/cockpit` (host-tested); the check-engine pill reads `gauges::lamp()`.
+- `ui/wheelview`: the sixth GAUGES screen, Wheel (race-wheel layout): 15 rev lights across the top (first at 1500 rpm,
+  all on at 5500, the whole bar blinks from 5525, alert colour from 6500), the speed in 7-segment digits in a framed
+  box, the RPM, THR and LOAD tick bars, six corner-bracket boxes (COOL, INTAKE, BATT left; KM/L, FUEL, RANGE right)
+  and a TRIP km / TRIP TIME strip that an alert banner (NO LINK, KEY ON, TEMP, BATT) covers. FUEL is the tank level
+  as a percent of 44 L, from `fuel22` (`Live::fuelL`, NAN when stale, not sent over the wire; `--` then). Palette
+  and alerts as Cockpit. A 320 x 240 PSRAM frame sprite, a region pushed when its key changed. The layout, text and
+  keys are `util/car/wheel` (host-tested). Spec: `docs/superpowers/specs/2026-12-01-wheel-screen-design.md`.
 - `car/gauges` also keeps the trip and the fuel book: the trip time, and the litres charged to the
   book (NVS `car`/`fuel`) every 30 s by `util/car/tripbook` (host-tested), from the UI loop.
 - `net/remote`: `GET /obd` (the values as one JSON line, for another deck), `GET /gauges?on=1|0`
@@ -416,8 +426,9 @@ internal DMA buffer.
 
 **The other devices** (`pokedeck/net/remote`, copied and cut): the yellow deck's `/link` (this deck
 has no GPS: `gps=0`; `light=N` colours the screen) `/music` with the UDP palettes and `/karaoke`, and the watch's playlists. The Pokédeck
-answers at the black deck's address and name (172.20.10.10, `cardeck.local`), so neither changes;
-its updates listen on port 3233 so neither deck's firmware lands on the other; run only one of the two. The phone page isn't ported.
+is the main deck (172.20.10.10, `cardeck.local`); the black deck has its own name and address.
+Its updates listen on port 3233 so neither deck's firmware lands on the other; run only one of the two
+while the black deck still plays music (one Spotify account). The phone page isn't ported.
 
 **Media from the SD card** (`pokedeck/media`): the black deck's media don't fit 4 MB of flash, so
 `python tools/sd_media.py <drive>` copies them to the card's `/cardeck` folder (FAT32; nothing else
@@ -458,9 +469,9 @@ greeting and the logo with no wait; without a card, the built-in chime alone.
   once (a ring of the last 32 nonces). Devices never send the key. **The bearer `k=` is still
   accepted** on the same routes, because a plain link and the Home Screen page can't compute an
   HMAC. Details and limits: [SECURITY.md](../SECURITY.md).
-- **Addresses**: on the iPhone hotspot the black deck pins `172.20.10.10`, the yellow deck
-  `172.20.10.11` and the OBD deck `172.20.10.12` (`util/hotspotip`); elsewhere `cardeck.local`,
-  `cardeck-leds.local` and `cardeck-obd.local`.
+- **Addresses**: on the iPhone hotspot the Pokédeck pins `172.20.10.10`, the yellow deck
+  `172.20.10.11`, the OBD deck `172.20.10.12` and the black deck `172.20.10.13` (`util/hotspotip`);
+  elsewhere `cardeck.local`, `cardeck-leds.local`, `cardeck-obd.local` and `cardeck-cockpit.local`.
 - **Versions**: both decks report their build (`util/version`, from `tools/version.py`): the
   black deck in `/state`'s `"fw"`, the yellow deck in `/status`'s `fw=`. A protocol change means
   updating every device together, and a major version.
@@ -512,7 +523,7 @@ greeting and the logo with no wait; without a card, the built-in chime alone.
     - health, trips, fuel: carhealth, carwire, fuelbook, fueleco, healthview, tripbook, triplog, tripsum,
       drivelog
     - gauge screens: gaugehud, streetface (CITY DATALINK), sukihud, sprint (Suki), sukiride (Ride),
-      drivedash (Drive), tripticker (Trip), cockpit (Cockpit), benchdrive (the simulated drive)
+      drivedash (Drive), tripticker (Trip), cockpit (Cockpit), wheel (Wheel), benchdrive (the simulated drive)
     - speed cameras: cameras, camclip, camlist, camseq, camsign, camtone, camwire, markissue, nmea
   - `common/` (both decks): bootguard, crashrecord, daynight, decklink, hotspotip, jsonflat, jsonpath,
     netdiag, netup, otaview, readguard, remotegate, rgb565, roam, termpal, text, version

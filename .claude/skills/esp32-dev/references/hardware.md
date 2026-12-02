@@ -53,8 +53,8 @@ Source of truth: `include/pins.h` and the `-D TFT_*` flags in `platformio.ini`.
 - Sony DualShock 3 over Bluetooth Classic (yellow deck), paired with `tools/ds3_pair.py`.
 - Vgate iCar 2S OBD adapter over BLE (black deck, and the OBD deck when it exists).
 - Garmin FR255 watch app (`garmin/`), which talks to the decks over HTTP on the iPhone hotspot.
-- iPhone hotspot: 2.4 GHz only ("Maximize Compatibility"). Pinned addresses: black
-  172.20.10.10, yellow 172.20.10.11, OBD 172.20.10.12 (`util/hotspotip`).
+- iPhone hotspot: 2.4 GHz only ("Maximize Compatibility"). Pinned addresses: Pokédeck
+  172.20.10.10, yellow 172.20.10.11, OBD 172.20.10.12, black 172.20.10.13 (`util/hotspotip`).
 
 ## Sibling projects on the same boards
 

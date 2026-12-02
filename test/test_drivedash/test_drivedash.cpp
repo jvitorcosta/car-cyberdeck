@@ -30,7 +30,12 @@ void test_screens_by_name_or_number() {
     TEST_ASSERT_TRUE(drivedash::parse("5", &s));
     TEST_ASSERT_EQUAL_INT((int)Screen::Cockpit, (int)s);
     TEST_ASSERT_EQUAL_STRING("cockpit", drivedash::name(Screen::Cockpit));
-    TEST_ASSERT_FALSE(drivedash::parse("6", &s));
+    TEST_ASSERT_TRUE(drivedash::parse("wheel", &s));
+    TEST_ASSERT_EQUAL_INT((int)Screen::Wheel, (int)s);
+    TEST_ASSERT_TRUE(drivedash::parse("6", &s));
+    TEST_ASSERT_EQUAL_INT((int)Screen::Wheel, (int)s);
+    TEST_ASSERT_EQUAL_STRING("wheel", drivedash::name(Screen::Wheel));
+    TEST_ASSERT_FALSE(drivedash::parse("7", &s));
     TEST_ASSERT_FALSE(drivedash::parse("", &s));
     TEST_ASSERT_FALSE(drivedash::parse("drivedrivedrive", &s));
     TEST_ASSERT_FALSE(drivedash::parse(nullptr, &s));
@@ -148,6 +153,57 @@ void test_volt_alert_timer_wraps_with_millis() {
     TEST_ASSERT_TRUE(a.volts());
 }
 
+// A demo drive ending on a live link (or starting): its alerts and its volt minute don't carry over.
+void test_a_demo_starting_or_ending_forgets_the_alerts() {
+    drivedash::Alerts a;
+    a.feed(true, 110.0f, 14.0f, 2000.0f, 0, true);
+    TEST_ASSERT_TRUE(a.coolant());
+    a.feed(true, 102.0f, 14.0f, 2000.0f, 100, false);   // between the thresholds: a latch would hold
+    TEST_ASSERT_FALSE(a.coolant());
+    drivedash::Alerts b;
+    for (uint32_t t = 0; t <= 59000; t += 1000) b.feed(true, 90.0f, 11.8f, 2000.0f, t, true);
+    b.feed(true, 90.0f, 11.8f, 2000.0f, 60000, false);
+    TEST_ASSERT_FALSE(b.volts());
+}
+
+// feed(): what the screens call, about every 100 ms while they are drawn.
+void test_a_lost_link_forgets_the_alerts() {
+    drivedash::Alerts a;
+    a.feed(true, 110.0f, 14.0f, 2000.0f, 0);
+    TEST_ASSERT_TRUE(a.coolant());
+    a.feed(false, 110.0f, 14.0f, 2000.0f, 100);
+    TEST_ASSERT_FALSE(a.coolant());
+    // a low battery before the break and one after it are not one minute low
+    drivedash::Alerts b;
+    b.feed(true, 90.0f, 11.8f, 2000.0f, 0);
+    b.feed(false, NAN, 11.8f, NAN, 1000);
+    b.feed(true, 90.0f, 11.8f, 2000.0f, 61000);
+    TEST_ASSERT_FALSE(b.volts());
+}
+
+void test_a_screen_left_and_shown_again_restarts_the_volt_minute() {
+    drivedash::Alerts a;
+    a.feed(true, 90.0f, 11.8f, 2000.0f, 0);
+    a.feed(true, 90.0f, 11.8f, 2000.0f, 90000);   // off screen for 90 s
+    TEST_ASSERT_FALSE(a.volts());
+    for (uint32_t t = 90100; t <= 150000; t += 100) a.feed(true, 90.0f, 11.8f, 2000.0f, t);
+    TEST_ASSERT_TRUE(a.volts());
+}
+
+void test_the_warning_names_the_value_coolant_first() {
+    char t[16];
+    TEST_ASSERT_FALSE(drivedash::warning(false, false, 90.0f, 14.0f, t, sizeof t));
+    TEST_ASSERT_EQUAL_STRING("", t);
+    TEST_ASSERT_TRUE(drivedash::warning(true, true, 115.4f, 11.6f, t, sizeof t));
+    TEST_ASSERT_EQUAL_STRING("TEMP 115C", t);
+    TEST_ASSERT_TRUE(drivedash::warning(false, true, 90.0f, 11.64f, t, sizeof t));
+    TEST_ASSERT_EQUAL_STRING("BATT 11.6V", t);
+    TEST_ASSERT_TRUE(drivedash::warning(true, false, NAN, 14.0f, t, sizeof t));   // latched, reading stale
+    TEST_ASSERT_EQUAL_STRING("TEMP --", t);
+    TEST_ASSERT_TRUE(drivedash::warning(false, true, 90.0f, NAN, t, sizeof t));
+    TEST_ASSERT_EQUAL_STRING("BATT --", t);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_screens_by_name_or_number);
@@ -158,5 +214,9 @@ int main() {
     RUN_TEST(test_alerts_hold_until_clear);
     RUN_TEST(test_rpm_text);
     RUN_TEST(test_volt_alert_timer_wraps_with_millis);
+    RUN_TEST(test_a_lost_link_forgets_the_alerts);
+    RUN_TEST(test_a_screen_left_and_shown_again_restarts_the_volt_minute);
+    RUN_TEST(test_the_warning_names_the_value_coolant_first);
+    RUN_TEST(test_a_demo_starting_or_ending_forgets_the_alerts);
     return UNITY_END();
 }

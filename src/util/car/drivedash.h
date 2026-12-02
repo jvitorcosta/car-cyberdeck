@@ -9,10 +9,11 @@ namespace drivedash {
 
 // The GAUGES screens. Suki: the film monitor (ui/sukiview, the street look without its art);
 // Drive: this dash; Trip: the Trip ticker (util/car/tripticker, ui/tripview); Ride: the Suki drive
-// screen R1.1 (util/car/sukiride, ui/sukirideview: the film art recoloured, the girl animated). Kept in
+// screen R1.1 (util/car/sukiride, ui/sukirideview: the film art recoloured, the girl animated); Cockpit: the
+// full-height Split Cockpit (util/car/cockpit); Wheel: the race-wheel layout (util/car/wheel, ui/wheelview). Kept in
 // NVS ("hud" / "screen") as the number.
-enum class Screen : uint8_t { Suki = 0, Drive = 1, Trip = 2, Ride = 3, Cockpit = 4, COUNT };
-const char* name(Screen s);                     // "suki", "drive", "trip", "ride", "cockpit"
+enum class Screen : uint8_t { Suki = 0, Drive = 1, Trip = 2, Ride = 3, Cockpit = 4, Wheel = 5, COUNT };
+const char* name(Screen s);                     // "suki", "drive", "trip", "ride", "cockpit", "wheel"
 bool parse(const char* text, Screen* out);      // a name or its number ("drive", "2"); false otherwise
 // Switching screens is for a parked car (the mocks' screen rules): refused over MOVING_KMH. An unknown
 // speed (no link) counts as parked.
@@ -47,14 +48,22 @@ float warmup(float coolC);
 class Alerts {
 public:
     void update(float coolC, float volts, float rpm, uint32_t nowMs);
+    // What a screen calls every time it draws: update() while the link is live. A lost link forgets
+    // both alerts, and so does a demo drive starting or ending (demo: the values are simulated); after
+    // a gap over GAP_MS (the screen was not drawn) the volt minute starts over.
+    void feed(bool live, float coolC, float volts, float rpm, uint32_t nowMs, bool demo = false);
     bool coolant() const { return cool_; }
     bool volts() const { return volt_; }
     static constexpr float COOL_ON = 105.0f, COOL_OFF = 100.0f, VOLT_ON = 12.0f, VOLT_OFF = 12.2f;
-    static constexpr uint32_t VOLT_MS = 60000;
+    static constexpr uint32_t VOLT_MS = 60000, GAP_MS = 2000;
 private:
-    bool cool_ = false, volt_ = false, low_ = false;
-    uint32_t lowSince_ = 0;
+    bool cool_ = false, volt_ = false, low_ = false, demo_ = false;
+    uint32_t lowSince_ = 0, fedAt_ = 0;
 };
+
+// The words of a screen's warning, the coolant first: "TEMP 115C", "BATT 11.6V" ("--" for a reading
+// that went stale under a latched alert). False, and out "", without an alert. n: 12 or more.
+bool warning(bool coolBad, bool voltBad, float coolC, float volts, char* out, size_t n);
 
 // The RPM in thousands with one decimal ("2.4"), "--" for NAN. out: 5 bytes or more.
 void rpmText(float rpm, char* out, size_t n);
