@@ -15,7 +15,7 @@
 
 namespace gauges {
 namespace {
-std::atomic<bool> s_on{false}, s_demo{false};
+std::atomic<bool> s_on{true}, s_demo{false};   // GAUGES on at every boot
 std::atomic<uint8_t> s_screen{(uint8_t)drivedash::Screen::Suki};
 std::atomic<uint32_t> s_demoAt{0};
 
@@ -84,7 +84,6 @@ void saveBookLocked() {   // only when it changed
 void begin() {
     Preferences p;
     if (p.begin("hud", false)) {           // read-write: creates it, no NOT_FOUND log
-        s_on.store(p.isKey("on") && p.getBool("on", false));
         const uint8_t sc = p.isKey("screen") ? p.getUChar("screen", 0) : 0;
         if (sc < (uint8_t)drivedash::Screen::COUNT) s_screen.store(sc);
         p.end();
@@ -136,11 +135,6 @@ bool demoOn() { return s_demo.load(); }
 void set(bool on) {
     const bool wasDemo = s_demo.exchange(false);
     if (s_on.exchange(on) == on && !wasDemo) return;
-    Preferences p;
-    if (p.begin("hud", false)) {
-        p.putBool("on", on);
-        p.end();
-    }
     Serial.printf("[obd] gauges %s\n", on ? "on" : "off");
 }
 
