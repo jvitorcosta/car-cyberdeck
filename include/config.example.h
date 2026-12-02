@@ -27,8 +27,8 @@ static const int WIFI_NETWORK_COUNT = 2;
 // More: https://github.com/nayarsystems/posix_tz_db/blob/master/zones.csv
 #define TIMEZONE              "UTC0"
 
-// Phone remote: open http://cardeck.local/?k=<this token> on a phone on the same network
-// (uncomment REMOTE_NAME below to rename).
+// Phone remote: open http://cardeck-cockpit.local/?k=<this token> (the black deck's page) on a phone
+// on the same network. REMOTE_NAME below renames the main deck (cardeck.local).
 // Any long random string; empty turns the remote off. The deck logs its address at boot.
 #define REMOTE_TOKEN          ""
 // #define REMOTE_NAME        "cardeck"
@@ -37,8 +37,8 @@ static const int WIFI_NETWORK_COUNT = 2;
 // used by `pio run -e *_ota -t upload` (tools/ota_auth.py reads it from here). Empty turns them off.
 #define OTA_PASSWORD          ""
 
-// The yellow deck (env ledpanel) reads the black deck here on the iPhone hotspot (lyrics, music
-// mode); 172.20.10.10 is the S3's fixed address there. Both need the same REMOTE_TOKEN.
+// The yellow deck (env ledpanel) asks the main (music) deck here on the iPhone hotspot (karaoke,
+// music mode); 172.20.10.10 is its fixed address there. All decks need the same REMOTE_TOKEN.
 // (Called COMPANION_DECK before 2026-10-28; that name still works.)
 #define BLACK_DECK_ADDR       "172.20.10.10"
 

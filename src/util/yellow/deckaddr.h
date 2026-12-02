@@ -1,11 +1,11 @@
 #pragma once
 #include <cstdint>
-// Where the yellow deck finds the black deck. PURE, host-tested.
+// Where the yellow deck finds a screen deck (one Keep each). PURE, host-tested.
 // Off the hotspot: by its mDNS name, the address kept through short blips (the black deck's
 // background scan drops about one poll a minute), so the name is looked up again only after MISSES
 // polls in a row without a valid answer (or after a network switch).
-// On the iPhone hotspot: at its fixed address (BLACK_DECK_ADDR) first; after MISSES polls there
-// without a valid answer (a black deck that landed on another address, a passenger's phone holding
+// On the iPhone hotspot: at its fixed address first; after MISSES polls there
+// without a valid answer (a deck that landed on another address, a passenger's phone holding
 // .10), by name like off the hotspot; back to the fixed address when the name isn't found or its
 // address misses MISSES polls in turn.
 namespace deckaddr {

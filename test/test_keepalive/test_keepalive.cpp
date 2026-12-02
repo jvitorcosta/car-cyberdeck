@@ -67,8 +67,28 @@ void test_waits_across_the_wrap() {
     TEST_ASSERT_EQUAL_INT((int)Ask::None, (int)keepalive::due(asked(5000, 1), true, 0xFFFFF000u, 1));
 }
 
+// A deck that is away waits for its pace: a light change doesn't ask it at once.
+void test_away_deck_ignores_a_light_change_until_due() {
+    const State s = asked(20000, 2);
+    TEST_ASSERT_EQUAL_INT((int)Ask::None, (int)keepalive::due(s, true, 5000, keepalive::heldLight(s, 5, true)));
+    TEST_ASSERT_EQUAL_INT((int)Ask::On, (int)keepalive::due(s, true, 20000, keepalive::heldLight(s, 5, true)));
+    TEST_ASSERT_EQUAL_INT((int)Ask::On, (int)keepalive::due(s, true, 5000, keepalive::heldLight(s, 5, false)));
+}
+
+// An ask that never went out leaves the check as it was: the new light is still due.
+void test_unsent_ask_stays_due() {
+    State s = asked(9000, 2);
+    keepalive::note(s, false, 5, 14000);
+    TEST_ASSERT_EQUAL_INT((int)Ask::On, (int)keepalive::due(s, true, 5000, 5));
+    keepalive::note(s, true, 5, 14000);
+    TEST_ASSERT_EQUAL_INT((int)Ask::None, (int)keepalive::due(s, true, 5000, 5));
+    TEST_ASSERT_EQUAL_INT((int)Ask::On, (int)keepalive::due(s, true, 14000, 5));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
+    RUN_TEST(test_away_deck_ignores_a_light_change_until_due);
+    RUN_TEST(test_unsent_ask_stays_due);
     RUN_TEST(test_confirm_connected_at_first_answer);
     RUN_TEST(test_confirm_no_answer_after_misses);
     RUN_TEST(test_confirm_quiet_without_a_tap);

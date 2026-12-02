@@ -305,7 +305,7 @@ void setup() {
     gauges::begin();   // the GAUGES switch and the OBD link (car/gauges, -D OBD_LINK): before /obd
     mem::log("obd link");
     remote::begin(bootscene::active);
-    ota::begin(REMOTE_NAME, bootscene::active);
+    ota::begin(COCKPIT_MDNS_NAME, bootscene::active);
     // The UI loop is watched from here (the core feeds it before each loop()); setup()'s waits for
     // the opening and the WiFi are not.
     enableLoopWDT();

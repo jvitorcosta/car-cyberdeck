@@ -16,7 +16,7 @@ The marks file never leaves this PC: build/ is git-ignored, and it holds where t
 Next step for it, in an open-radars-manaus checkout:
   python tools/radars.py place --from file --file <path>
 
-The deck is cardeck.local (or --host, e.g. the hotspot's 172.20.10.10); the key is REMOTE_TOKEN from
+The deck is cardeck-cockpit.local (or --host, e.g. the hotspot's 172.20.10.13); the key is REMOTE_TOKEN from
 src/config.h (git-ignored, never printed). `validate` applies the rules of src/util/car/camlist.cpp.
 """
 import argparse
@@ -223,7 +223,7 @@ def cmd_import_car(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--host", default=os.environ.get("CARDECK_HOST", "cardeck.local"), help="black deck address")
+    ap.add_argument("--host", default=os.environ.get("CARDECK_HOST", "cardeck-cockpit.local"), help="black deck address")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("push")
     g = p.add_mutually_exclusive_group()

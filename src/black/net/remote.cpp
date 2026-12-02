@@ -404,10 +404,10 @@ static void task(void*) {
     s_server->begin();
     // mDNS follows the WiFi events itself, so the name keeps working after a reconnect or a
     // new hotspot address.
-    const bool named = MDNS.begin(REMOTE_NAME);
+    const bool named = MDNS.begin(COCKPIT_MDNS_NAME);
     if (named) MDNS.addService("http", "tcp", 80);
     Serial.printf("[remote] on: http://%s.local/?k=<REMOTE_TOKEN> (or http://%s/)\n",
-                  named ? REMOTE_NAME : "(mDNS failed)", net::deviceIp().c_str());
+                  named ? COCKPIT_MDNS_NAME : "(mDNS failed)", net::deviceIp().c_str());
     for (;;) {
         s_server->handleClient();
         vTaskDelay(pdMS_TO_TICKS(10));

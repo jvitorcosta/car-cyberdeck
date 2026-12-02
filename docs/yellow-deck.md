@@ -2,7 +2,7 @@
 
 The yellow deck is a Cheap Yellow Display (ESP32-2432S028R, build `ledpanel`) that runs the car's
 two LED controllers (inside and outside) over Bluetooth LE. It shows a terminal-style dashboard,
-sets the lights by touch, a PS3 controller or the Garmin watch, switches the black deck's karaoke
+sets the lights by touch, a PS3 controller or the Garmin watch, switches the main deck's karaoke
 view on and off, and in music mode gives the lights each song's colour. That is all it does: the car's
 health belongs to the OBD deck, and the deck takes new firmware over USB only (its heap goes to
 the two Bluetooth stacks, see [Memory](#memory)).
@@ -40,8 +40,8 @@ controllers' addresses with `blescan`, fill `src/config.h` (`LED_INSIDE_MAC`, `L
   watch. The lights, touch and the PS3 controller still work.
 
 Address: on the iPhone hotspot the deck is always `172.20.10.11` (elsewhere
-`cardeck-leds.local`). It reads the black deck at `BLACK_DECK_ADDR`, or by its mDNS name off the
-hotspot.
+`cardeck-leds.local`). It asks the main deck (the music one) at `BLACK_DECK_ADDR` and the black deck
+at `172.20.10.13`, or both by their mDNS names (`cardeck`, `cardeck-cockpit`) off the hotspot.
 
 ## On the deck
 
@@ -58,7 +58,7 @@ full saturation; the paler day colours, which clear 4.5:1 on black, looked dull 
   the main screen music mode's line or just `>`, and on Lights the lights' link state.
 - **Main screen**, top to bottom; it puts first what the car's panel and CarPlay don't show:
   - the header `HONDA CITY TOURING`, with the link tags `GPS` and `DECK` and the PS3 controller's
-    battery at the right (see [Link to the black deck](#link-to-the-black-deck));
+    battery at the right (see [Links to the screen decks](#links-to-the-screen-decks));
   - one row: the clock with the date after it (`FRI 23 OCT`; `--:--` until WiFi has synced the
     clock), and on the right `TRIP` (dim) and the trip's time (`0:16`, hours:minutes since the deck
     started);
@@ -124,48 +124,51 @@ codes count (NEC, address `0xEF00`); a TV remote does nothing (`[ir] not the lig
 | ON / OFF | both lights on / off (`>LIGHTS ON`, `>LIGHTS OFF`) |
 | RED, GREEN, BLUE, WHITE, ORANGE, YELLOW, CYAN, PURPLE | that colour on both lights; each keeps its own level, and a light that was off comes back on at its level (`>BLUE`) |
 | JUMP3, JUMP7, FADE3, FADE7 | **off for now** (`>EFFECTS OFF`, nothing sent; see "Effects off for now" under Welcome). With `LED_EFFECTS` on: the controllers' own effects on the lights that are on (`>FADE7`); the next colour, level or power key ends it. The four modes are starting values until the car check (`irkeys::EFFECT_MODE`) |
-| ♪1-♪4 | a playlist on the phone's Spotify through the black deck, from a random track with shuffle on (`>STARTING DIVAS POP`, then `>PLAYING DIVAS POP`, or what went wrong: `>BLACK DECK NOT ANSWERING`, `>SPOTIFY: CHECK THE PHONE`) |
+| ♪1-♪4 | a playlist on the phone's Spotify through the main deck, from a random track with shuffle on (`>STARTING DIVAS POP`, then `>PLAYING DIVAS POP`, or what went wrong: `>MAIN DECK NOT ANSWERING`, `>SPOTIFY: CHECK THE PHONE`) |
 
 Any key but ♪ ends music mode, like any other manual change (a playlist only changes the song). Every key but the brightness ones acts once
 however long it is held. The four playlists are set in `src/config.h` (`IR_PLAYLIST_1`..`4`, the id
 from the playlist's link, and `IR_PLAYLIST_n_NAME`, what the screen shows; see
 `include/config.example.h`); a key with no id shows `>NO PLAYLIST SET`. If Spotify is open but
-idle, the black deck starts the music on your phone.
+idle, the main deck starts the music on your phone.
 
 To see what the receiver gets from any remote, flash the `irtest` env: it shows each frame's
 protocol, address and command on the screen and in the log. The effects' modes are found with
 the `ledpanel_probe` env (JUMP3 / JUMP7 step the mode, FADE3 sends it).
 
-## Link to the black deck
+## Links to the screen decks
 
-The header's `GPS` and `DECK` tags say whether the yellow deck reaches the black deck, and whether
-the GPS (the iPhone's location, which the black deck's speed-camera alerts run on) has a fix. The
-yellow deck asks the black deck's `GET /link` every 5 s, whatever else it asks; any valid answer
-from it (`/link`, `/music`, `/karaoke`, a playlist) within the last 15 s counts as linked.
+The yellow deck sends both screen decks `GET /link?light=N`, with the inside light's colour: at once
+when the colour changes, else every 5 s (a black deck that hasn't answered three times is asked
+every 20 s). That colour is what the main deck's screens and the black deck's Ride and Cockpit
+gauges follow.
 
-- `DECK` green while linked; red and struck through when the black deck hasn't answered in 15 s.
-- `GPS` green with a fix; red and struck through without one; dim while there's no link (the
-  yellow deck only knows the GPS through the black deck).
+The header's `GPS` and `DECK` tags:
+
+- `DECK` green while the main deck answers; red and struck through when it hasn't in 15 s (any valid
+  answer counts: `/link`, `/music`, `/karaoke`, a playlist).
+- `GPS` is the black deck's (its speed-camera alerts run on the iPhone's location): green with a fix;
+  red and struck through without one; dim while the black deck doesn't answer.
 - A change shows on the prompt line: `>DECK: LINKED`, `>DECK: NO LINK`, `>GPS: FIX`,
   `>GPS: NO FIX`. The first state after boot says nothing, and `>DECK: NO LINK` is skipped right
-  after `>BLACK DECK NOT ANSWERING` (it said so already).
+  after `>MAIN DECK NOT ANSWERING` (it said so already).
 
-The black deck shows the same link as a small icon (two screens and a cable) beside its GPS pin,
-and in karaoke as `GPS` / `DECK` at the song row's right.
+The black deck shows its link as a small icon (two screens and a cable) beside its GPS pin, and in
+karaoke as `GPS` / `DECK` at the song row's right.
 
 ## Karaoke
 
-`KARAOKE` on the main screen is a switch for the black deck's karaoke view, like `MUSIC MODE`: a
+`KARAOKE` on the main screen is a switch for the main deck's karaoke view, like `MUSIC MODE`: a
 tap, or cross on the PS3 controller while it has the focus, turns it on or off; the tag under the
 button says `ON` or `OFF` and the prompt line shows `>KARAOKE ON` / `>KARAOKE OFF`. By voice or from
 the watch, say "karaoke" (on) or "karaoke off" ("karaokê" and "caraoquê" work too); the reply is
 `Karaoke on` / `Karaoke off`. It is never kept over a reboot: the deck boots with it off.
 
-The yellow deck draws no lyrics. While the switch is on it asks the black deck `GET /karaoke?on=1`
-(signed) at once and then every 10 s; the black deck turns karaoke off 30 s after the last ask, and
+The yellow deck draws no lyrics. While the switch is on it asks the main deck `GET /karaoke?on=1`
+(signed) at once and then every 10 s; the main deck turns karaoke off 30 s after the last ask, and
 a tap to turn it off sends `on=0`, which stops it at once. Each ask carries the inside light's
-colour (`light=N`, the one this deck's own theme takes, or -1 while it is off): the black deck's karaoke view takes that
-colour, and a change of colour asks at once. What the black deck shows is in the
+colour (`light=N`, the one this deck's own theme takes, or -1 while it is off): the main deck's karaoke view takes that
+colour, and a change of colour asks at once. What the main deck shows is in the
 [README](../README.md#black-deck) and [ARCHITECTURE.md](ARCHITECTURE.md#black-deck). Karaoke and
 music mode are independent: both can be on together. The [Pokédeck](ARCHITECTURE.md#pok%C3%A9deck)
 answers at the same address and takes the same asks: whichever of the two decks is running shows the
@@ -240,11 +243,11 @@ ran. It only checks the deck: how the controller draws the fill is seen in the c
 `MUSIC MODE` on the main screen (a tap, or cross on the PS3 controller), the voice word "music" ("music off" to
 stop) or the watch's **Music mode** item turns it on or off; the tag under the button says `ON`
 or `OFF`, and `>MUSIC ON` / `>MUSIC OFF` shows on the prompt line. It is never kept over a
-reboot. There is no microphone: the black deck picks the current song's colour (one of the grid's
+reboot. There is no microphone: the main deck picks the current song's colour (one of the grid's
 8, see [Which colour](#which-colour)) and sends it over WiFi.
 
 - **Colour**: both lights take the song's colour with that colour's tuned LED mix, steady through
-  the song. On a new song they fade to the next colour over about 3 s. The black deck waits for
+  the song. On a new song they fade to the next colour over about 3 s. The main deck waits for
   the new song's cover (up to 8 s) before it sends, so a song changes the lights once.
 - **Brightness**: the outside light runs at 100 % at any hour. The inside light stays at the level
   you left it, times the time-of-day cap (day 06:00-18:00 100 %, evening 18:00-22:00 and 05:00-06:00
@@ -260,22 +263,22 @@ reboot. There is no microphone: the black deck picks the current song's colour (
   runs, so a reboot brings them back too.
 - **`/state`, `/status` and the watch**: while the mode drives the lights, `/state` reports what
   they show, and `/status` says `music=on`.
-- **Between the decks**: the yellow deck asks the black deck `GET /music?on=1` (signed) every 10 s
-  while the mode is on, `on=0` when it ends; the black deck stops on its own 30 s after the last
+- **Between the decks**: the yellow deck asks the main deck `GET /music?on=1` (signed) every 10 s
+  while the mode is on, `on=0` when it ends; the main deck stops on its own 30 s after the last
   ask. Until its clock is set the yellow deck asks nothing. The palettes come over UDP port 4210,
   signed (`src/util/wire/musicwire.h`), and the yellow deck drops any packet that isn't from the
-  black deck's proven boot or doesn't count up. `GET /music/debug?k=<token>` on the black deck
+  main deck's proven boot or doesn't count up. `GET /music/debug?k=<token>` on the main deck
   shows the palette it last sent, its cap and the socket.
 
 ### Which colour
 
-The black deck decides (`src/util/black/songmood`), strongest signal first. Text matches ignore
+The main deck decides (`src/util/black/songmood`), strongest signal first. Text matches ignore
 case and accents, and titles and albums also match without a suffix such as ` - Remastered` or
 ` (feat. ...)`:
 
 1. **Your picks** always win: a song (title and artist), an album or an artist, each to a colour
    (a song's pick beats its album's, which beats its artist's). They live in
-   `src/util/black/songpicks.inc`; add a line and rebuild the black deck:
+   `src/util/black/songpicks.inc`; add a line and rebuild the main deck:
    `{"Artist", "Song title", nullptr, RED},` for a song, `{"Artist", nullptr, "Album", PINK},` for
    an album, `{"Artist", nullptr, nullptr, BLUE},` for every song of an artist. Colours: `RED`,
    `ORANGE`, `PINK`, `PURPLE`, `BLUE`, `GREEN`, `WHITE`, `YELLOW`.
@@ -331,7 +334,7 @@ case and accents, and titles and albums also match without a suffix such as ` - 
    genre list that the playlist allows; with no overlap or no genre, the mood's first colour. A
    white-ish cover colour counts as white only where white is allowed.
 
-The time of day changes only the brightness, never the colour. The black deck's serial log has one
+The time of day changes only the brightness, never the colour. The main deck's serial log has one
 line per song with what it knew and which rule decided:
 `[colour] "Popular" | The Weeknd | Popular | "blinded by the lights 🌃" | genre R&B | cover FF0800 FF9000 | playlist mood neon | -> Red cap 100`.
 
@@ -460,10 +463,10 @@ over WiFi (the car's health is the OBD deck's). It still keeps two app slots
 for the boot guard: three crashes in a row before a firmware has run a minute online boot the
 other slot (`[ota] rolled back`); `[ota] this firmware is good` marks it proven.
 
-Taking the karaoke lyrics, the `/state` poll of the black deck, the Menu's now-playing band and the
+Taking the karaoke lyrics, the `/state` poll of the main deck, the Menu's now-playing band and the
 Japanese font off the deck moved its free heap from ~31-33 KB (low-water 25.7 KB, largest block
 11.7 KB) to ~44-52 KB (low-water 41 KB, largest block 27.6 KB). The one task left that talks to the
-black deck, `deck` (5 KB of stack), sends the music and karaoke keep-alives and the link check.
+main deck, `deck` (5 KB of stack), sends the music and karaoke keep-alives and the link check.
 
 With the PS3 controller and both lights linked the heap runs much lower than on the desk (where
 the lights are out of range). The crash log on 2026-11-15 held three panics: `heap 15660 (min
@@ -472,9 +475,9 @@ the lights are out of range). The crash log on 2026-11-15 held three panics: `he
 and broke into pieces, a small allocation inside the Bluetooth stack failed (67 B is about one PS3
 report), and the stack panicked. Since then:
 
-- The asks to the black deck wait while the heap is under 18 KB free or 6 KB in one piece, and go
-  again at 22 KB (`util/yellow/heapguard`; `[mem] heap ...: the black deck's asks wait for memory`,
-  then `[mem] heap ...: asking the black deck again`). A playlist key shows `DECK LOW ON MEMORY`.
+- The asks to the main deck wait while the heap is under 18 KB free or 6 KB in one piece, and go
+  again at 22 KB (`util/yellow/heapguard`; `[mem] heap ...: the main deck's asks wait for memory`,
+  then `[mem] heap ...: asking the main deck again`). A playlist key shows `DECK LOW ON MEMORY`.
 - WiFi keeps at most 12 receive and 12 send buffers and no receive aggregation (`yellow/wifibufs`),
   so a burst of packets can't take what Bluetooth needs.
 - About 6 KB more heap all the time: the loop task's stack is 6 KB (was 8), `leds-link` 4 KB

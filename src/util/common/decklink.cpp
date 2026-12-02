@@ -19,6 +19,10 @@ static bool recent(uint32_t at, uint32_t now, uint32_t ms) {
 
 bool linked(uint32_t heardAt, uint32_t now) { return recent(heardAt, now, LINK_MS); }
 
+uint32_t nextCheckMs(int missesInRow, bool second) {
+    return second && missesInRow >= AWAY_MISSES ? SECOND_AWAY_MS : CHECK_MS;
+}
+
 void body(bool fix, char* out, size_t n) {
     if (n) snprintf(out, n, "gps=%c", fix ? '1' : '0');
 }
@@ -48,7 +52,7 @@ const char* Tracker::update(bool isLinked, Gps g, uint32_t now, uint32_t notAnsw
         }
         // the first link state is silent; the GPS's first state is recorded (silently) below
     }
-    if (!isLinked || g == Gps::Unknown) return nullptr;
+    if (g == Gps::Unknown) return nullptr;
     const int8_t f = g == Gps::Fix ? 1 : 0;
     if (f == gps_) return nullptr;
     const bool first = gps_ < 0;
