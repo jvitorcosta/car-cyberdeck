@@ -12,6 +12,13 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
   both, at once on a change; karaoke, music mode and playlists go to the main deck. Flash the black and
   yellow decks together.
 
+### Gauge screens: Wheel
+- **Added:** a sixth gauge screen, Wheel, in a race-steering-wheel layout: 15 rev lights, the speed in a framed
+  box, RPM, THR and LOAD bars, COOL / INTAKE / BATT and KM/L / FUEL / RANGE boxes and a trip km / trip time
+  strip, with the same alert banner as Cockpit. FUEL is the tank level in percent of 44 L, from the meter ECU's
+  reading already used for the range (not verified on the City yet: `--` when unknown or stale). Pick WHEEL on the
+  phone page while parked, or `GAUGES SCREEN wheel`. No new car request.
+
 ### Gauge screens: warnings and the demo mark
 - **Added:** the Suki and Trip screens warn on a hot engine (over 105 C) and on a battery under 12.0 V for a
   minute with the engine running: `TEMP 115C` or `BATT 11.6V` in red, over the waveform on Suki and in the

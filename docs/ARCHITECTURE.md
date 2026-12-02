@@ -329,7 +329,7 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   `tools/gen_suki_ride.py`, git-ignored) is linked into the app; a build without it falls back to the other
   screens (`ui::rideReady()`). Region buffer in PSRAM, a region pushed when its key changed. The scene and
   drawing are `util/car/sukiride` (host-tested).
-- `ui/driveview`: the HUD's Drive dash, the second GAUGES screen (screens: Suki 0, Drive 1, Trip 2, Ride 3, Cockpit 4; NVS `hud`/`screen`, set by
+- `ui/driveview`: the HUD's Drive dash, the second GAUGES screen (screens: Suki 0, Drive 1, Trip 2, Ride 3, Cockpit 4, Wheel 5; NVS `hud`/`screen`, set by
   `/gauges?screen=` or `GAUGES SCREEN`, refused while moving). A PSRAM frame sprite over a baked
   background, each part pushed when it changes. The maths is `util/car/drivedash` (host-tested).
 - `ui/tripview`: the HUD's Trip ticker, the third GAUGES screen, in the green VT323 terminal look:
@@ -341,6 +341,13 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   the yellow deck's colours on its pure black. No film art, so any build has it.
   A 320 x 240 PSRAM frame sprite, a region pushed when its key changed. The layout, text, palette and keys are
   `util/car/cockpit` (host-tested); the check-engine pill reads `gauges::lamp()`.
+- `ui/wheelview`: the sixth GAUGES screen, Wheel (race-wheel layout): 15 rev lights across the top (first at 1500 rpm,
+  all on at 5500, the whole bar blinks from 5525, alert colour from 6500), the speed in 7-segment digits in a framed
+  box, the RPM, THR and LOAD tick bars, six corner-bracket boxes (COOL, INTAKE, BATT left; KM/L, FUEL, RANGE right)
+  and a TRIP km / TRIP TIME strip that an alert banner (NO LINK, KEY ON, TEMP, BATT) covers. FUEL is the tank level
+  as a percent of 44 L, from `fuel22` (`Live::fuelL`, NAN when stale, not sent over the wire; `--` then). Palette
+  and alerts as Cockpit. A 320 x 240 PSRAM frame sprite, a region pushed when its key changed. The layout, text and
+  keys are `util/car/wheel` (host-tested). Spec: `docs/superpowers/specs/2026-12-01-wheel-screen-design.md`.
 - `car/gauges` also keeps the trip and the fuel book: the trip time, and the litres charged to the
   book (NVS `car`/`fuel`) every 30 s by `util/car/tripbook` (host-tested), from the UI loop.
 - `net/remote`: `GET /obd` (the values as one JSON line, for another deck), `GET /gauges?on=1|0`
@@ -516,7 +523,7 @@ greeting and the logo with no wait; without a card, the built-in chime alone.
     - health, trips, fuel: carhealth, carwire, fuelbook, fueleco, healthview, tripbook, triplog, tripsum,
       drivelog
     - gauge screens: gaugehud, streetface (CITY DATALINK), sukihud, sprint (Suki), sukiride (Ride),
-      drivedash (Drive), tripticker (Trip), cockpit (Cockpit), benchdrive (the simulated drive)
+      drivedash (Drive), tripticker (Trip), cockpit (Cockpit), wheel (Wheel), benchdrive (the simulated drive)
     - speed cameras: cameras, camclip, camlist, camseq, camsign, camtone, camwire, markissue, nmea
   - `common/` (both decks): bootguard, crashrecord, daynight, decklink, hotspotip, jsonflat, jsonpath,
     netdiag, netup, otaview, readguard, remotegate, rgb565, roam, termpal, text, version

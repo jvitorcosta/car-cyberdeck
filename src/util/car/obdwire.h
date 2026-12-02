@@ -22,6 +22,8 @@ struct Live {
     float tripKm = NAN, tripKmL = NAN;  // km driven, the average km/l
     uint32_t tripS = 0;                 // seconds with the engine on
     float rangeKm = NAN;                // km left: NAN until a full tank was noted and km/l learnt
+    float fuelL = NAN;                  // litres in the tank, the meter ECU's reading (fuel22): NAN until read, and again
+                                        // when stale; unverified on the City. Not sent: only the Wheel screen shows it
     float priceL = NAN, tripRs = NAN;   // R$ per litre (the last fill-up's), what the trip cost
     uint32_t seq = 0;                   // +1 per new snapshot: a reader spots a stale reply
     bool demo = false;                  // a simulated drive (GAUGES DEMO): the screens mark it; not sent

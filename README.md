@@ -77,8 +77,8 @@ The Pokéface watch face that used to live here moved to
   signed over UDP.
 
 - **Live gauges:** the black deck can read the car itself over a Vgate OBD-II adapter (Bluetooth LE).
-  With the phone page's GAUGES switch on (remembered across power cycles) it draws one of five
-  screens in place of the music screens: **Suki**, **Drive**, **Trip**, **Ride** and **Cockpit**
+  With the phone page's GAUGES switch on (remembered across power cycles) it draws one of six
+  screens in place of the music screens: **Suki**, **Drive**, **Trip**, **Ride**, **Cockpit** and **Wheel**
   (CITY DATALINK, a street-look HUD, is what Suki falls back to without its art file). Pick the screen
   on the phone page while parked: the switch is refused over 3 km/h, but with no speed from the car
   (adapter off or link lost) the deck counts it as parked. RPM, speed, throttle, load, coolant, intake

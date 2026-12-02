@@ -42,6 +42,7 @@ obdwire::Live demoLive(uint32_t ms) {
     l.priceL = 6.49f;
     l.tripRs = l.tripKm / l.tripKmL * l.priceL;
     l.rangeKm = std::fmax(0.0f, 520.0f - l.tripKm);
+    l.fuelL = l.rangeKm / 520.0f * 44.0f;   // the same tank, as litres
     l.seq = ms / 250;
     return l;
 }
@@ -239,7 +240,8 @@ obdwire::Live live() {
         bookKmL = s_book.recentKmL;
     }
     // The meter ECU's measured level (fuel22) wins over the FULL TANK book while it is fresh: no click needed.
-    const float byLevel = fuelbook::rangeFromLevel(fuel22::freshLitres(snap.fuelL, snap.fuelAtMs, snap.nowMs), bookKmL, snap.kmlAvg);
+    l.fuelL = fuel22::freshLitres(snap.fuelL, snap.fuelAtMs, snap.nowMs);   // NAN when stale
+    const float byLevel = fuelbook::rangeFromLevel(l.fuelL, bookKmL, snap.kmlAvg);
     if (std::isfinite(byLevel)) l.rangeKm = byLevel;
     portENTER_CRITICAL(&s_mux);
     l.seq = s_seq.update(snap.have, snap.atMs);
