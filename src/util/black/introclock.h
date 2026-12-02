@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-// The S3's boot intro video plays by the clock: frame i is due at i * 1000 / fps, so a
+// A boot clip plays by the clock (the Pokédeck's intro video, the black deck's montage): frame i is due at i * 1000 / fps, so a
 // slow decode skips frames instead of slowing the clip down. PURE, host-tested.
 namespace introclock {
 // The frame to show `ms` after the start; == count once the clip is over (also for no clip).
@@ -10,7 +10,7 @@ inline int frameAt(uint32_t ms, int fps, int count) {
     return i >= (uint32_t)count ? count : (int)i;
 }
 // The longest frame 0 waits for the video's sound (out ~0.45 s after the cue: a 48 kHz clip always
-// starts the audio path cold, bootanim::COLD_SOUND_LEAD_MS).
+// starts the audio path cold).
 constexpr uint32_t SOUND_WAIT_MS = 800;
 // The video's clock at `now`: ms since its sound's first sample (soundAt, millis(); 0 = not yet,
 // one before t0 is an older clip's), so the lips match the voice; 0 (frame 0) until it starts. A

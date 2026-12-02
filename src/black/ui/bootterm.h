@@ -2,8 +2,7 @@
 #include <TFT_eSPI.h>
 #include <cstdint>
 #include "../../util/black/bios.h"
-// The on-board terminal: the BIOS log carried on in the boot scene's sky (ui/bootscene) and over
-// the intro video (ui/intro). The script and the live lines (WI-FI, ENGINE, GREETING, PARKING) come
+// The on-board terminal: the BIOS log typed over the Pokédeck's intro video (pokedeck/ui/opening). The script and the live lines (WI-FI, ENGINE, GREETING, PARKING) come
 // from util/bios; this draws them, straight on the display or into a sprite.
 namespace bootterm {
 constexpr int X = 4, Y = 4, ROW = 10;                       // top left; 10 px a row

@@ -23,7 +23,7 @@ uint32_t finaleMs();                // 0 when there's no finale clip
 void playOpener();
 uint32_t openerMs();                // 0 when there's no opener clip
 // A boot intro video's sound (data/intro.pcm for the kiss, max.pcm for Max; 48 kHz, git-ignored,
-// may be empty), started by ui/intro with its first frame.
+// may be empty), started with the video's first frame (the Pokédeck's ui/opening).
 bool playIntro(intropick::Opening o);   // false: no sound for this video
 uint32_t introStartedAt();          // millis() of the intro sound's first sample out; 0 until then
 // Wolf howl for the phone remote (net/remote): a real recording (data/howl.pcm from
@@ -49,7 +49,7 @@ void endTones(bool keepOpen = false);
 void releaseTones();
 bool clipWaiting();
 // The audio output is still on from the last 16 kHz clip (audio/sink.h warm()): a clip cued now is
-// heard at once (bootanim::SOUND_LEAD_MS), not after the speaker's wake (COLD_SOUND_LEAD_MS).
+// heard at once (~10 ms), not after the speaker's wake (~0.45 s).
 bool warm();
 
 // WiFi-connected chime: this boot's CONNECT clip, played by the boot scene once the deck is online

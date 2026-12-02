@@ -10,7 +10,7 @@ enum Greeting : uint8_t { NONE = 0, MAIN = 1, ALT = 2 };   // data/greeting.pcm,
 // last: the previous boot's opening (anything out of range = none).
 Opening pick(uint32_t rnd, int last, bool haveKiss, bool haveMcQueen, bool haveMax);
 Greeting greetingFor(Opening o);   // the videos (kiss, max): none (each has its sound)
-bool isVideo(Opening o);           // kiss, max: ui/intro plays it, then straight to the montage
+bool isVideo(Opening o);           // kiss, max: the Pokédeck's ui/opening plays it, then the montage
 // A video for a deck without the drives (the Pokédeck): KISS or MAX, not last boot's while both are
 // there; -1 when it has neither.
 int video(uint32_t rnd, int last, bool haveKiss, bool haveMax);
