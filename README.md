@@ -210,7 +210,7 @@ media partition with `pio run -e s3 -t uploadmedia`. Without it the deck uses bu
 | What | How | Default |
 |---|---|---|
 | Boot sound | `python tools/gen_greeting.py my.wav` → `data/greeting.pcm` (up to 13 s) | a synthesized chime |
-| Montage sounds | `gen_greeting.py --opener` / `--finale my.wav` | silent |
+| Montage sounds (Pokédeck) | `gen_greeting.py --opener` / `--finale my.wav` | silent |
 | Photo montage | photos in `montage-photos/`, then `python tools/gen_montage.py` (~5 s of photos; needs ffmpeg) | no montage |
 | 2D cartoon montage | the four shots redrawn as 2D cartoon stills (plus the close-up's wink and the logo) in a folder, then `python tools/gen_montage.py <folder> --cartoon` (needs ffmpeg and Pillow) | the photo montage |
 | Montage end card | `montage-photos/honda-logo.png` (a dark logo, transparent or on white): drawn in red on black | none |

@@ -509,7 +509,7 @@ Build flags that are never set in `platformio.ini`; add one for a desk check, th
 | Flag | Deck (env) | What it does |
 |---|---|---|
 | `-D INTRO_FORCE=\"kiss\"` (or `honda`, `max`) | Pokédeck (`pokedeck`) | Forces that boot opening (`ui/bootpick`, `util/intropick`). |
-| `-D SOUND_FORCE=\"drive:3,opener:0,finale:11\"` (any subset) | black (`s3`) | Forces those boot sound roster indices (`main.cpp` `pickSounds`, `util/soundpick`). |
+| `-D SOUND_FORCE=\"drive:3,opener:0,finale:11\"` (any subset) | Pokédeck (`pokedeck`) | Forces those boot sound roster indices (`ui/bootpick`, `util/soundpick`). |
 | `-D OTA_DEMO` | black (`s3`) | The update screen on a loop with no upload: 0-99 %, Done, then Failed (`main.cpp`). |
 | `-D NIGHT_TEST` | yellow (`ledpanel`) | Night whatever the time, synced clock or not: the night backlight and palette, with a serial tuner to try night colours and the backlight live (`docs/yellow-deck.md` "Night"; `ledpanel.cpp` `tuneLine`). |
 | `-D THEME_TEST=<0..7>` | yellow (`ledpanel`) | Forces that swatch's terminal theme whatever the inside light does (`ledpanel.cpp`). |
