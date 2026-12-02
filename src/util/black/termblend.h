@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-// The boot terminal over the kiss video (ui/intro): composited into each JPEG block as it's
+// The boot terminal over the Pokédeck's intro video (pokedeck/ui/opening): composited into each JPEG block as it's
 // decoded, so the video never wipes it and there's no second pass. PURE, host-tested.
 namespace termblend {
 constexpr uint16_t KEY = 0x0120;     // overlay "no glyph" (big-endian 0x2001: a green no text uses)

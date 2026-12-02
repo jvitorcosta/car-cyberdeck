@@ -1,6 +1,6 @@
 #pragma once
 #include "bootpick.h"
-// The Pokédeck's boot opening, as the black deck plays it (black/ui/intro and bootscene): the
+// The Pokédeck's boot opening, as the black deck played it before its silent montage: the
 // picked video full screen by the clock of its sound, the boot terminal typing over it; its last
 // frame held until the deck is online; the WiFi chime; then the montage start sound over that frame
 // and the Honda logo card with its sound (no photo montage: that is the black deck's). Without a

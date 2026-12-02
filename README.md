@@ -56,10 +56,9 @@ The Pokéface watch face that used to live here moved to
 - **Night mode** from 18:00 to 06:00 in your time zone: the black deck takes a night palette and a
   dimmer backlight; the yellow deck dims. Its colours, and the black deck's karaoke view, are each theme's vivid,
   fully saturated night colour day and night.
-- **Boot scene:** a pixel-art night drive with a BIOS-style log and a boot sound, then a
-  montage of your own photos. Each boot picks one opening at random, never last boot's: your
-  intro video with the log typed over it, the car's night drive, a pixel McQueen's drive, or a
-  second video. All of them end in the montage while WiFi connects and Spotify logs in underneath.
+- **Boot:** the black deck plays a silent montage of your photos ending in the red-on-black logo,
+  then goes straight to the gauges; WiFi and Spotify join underneath, and nothing waits for the
+  hotspot. The videos, boot sounds and logo sound are the Pokédeck's opening.
 - **Built for a car:** never freezes on a slow link, retries a late hotspot in the background,
   and recovers on its own.
 - **Status screens that say why:** no WiFi, no internet or Spotify trouble, each with its own
@@ -77,7 +76,7 @@ The Pokéface watch face that used to live here moved to
   signed over UDP.
 
 - **Live gauges:** the black deck can read the car itself over a Vgate OBD-II adapter (Bluetooth LE).
-  With the phone page's GAUGES switch on (remembered across power cycles) it draws one of six
+  With the phone page's GAUGES switch on (on at every boot; off until the next one) it draws one of six
   screens in place of the music screens: **Suki**, **Drive**, **Trip**, **Ride**, **Cockpit** and **Wheel**
   (CITY DATALINK, a street-look HUD, is what Suki falls back to without its art file). Pick the screen
   on the phone page while parked: the switch is refused over 3 km/h, but with no speed from the car
@@ -211,13 +210,11 @@ media partition with `pio run -e s3 -t uploadmedia`. Without it the deck uses bu
 | What | How | Default |
 |---|---|---|
 | Boot sound | `python tools/gen_greeting.py my.wav` → `data/greeting.pcm` (up to 13 s) | a synthesized chime |
-| Second boot sound | `gen_greeting.py --alt my.wav` → `data/greeting_alt.pcm`, McQueen's opening | McQueen plays the boot sound |
-| Montage sounds | `gen_greeting.py --opener` / `--finale my.wav` | silent |
+| Montage sounds (Pokédeck) | `gen_greeting.py --opener` / `--finale my.wav` | silent |
 | Photo montage | photos in `montage-photos/`, then `python tools/gen_montage.py` (~5 s of photos; needs ffmpeg) | no montage |
 | 2D cartoon montage | the four shots redrawn as 2D cartoon stills (plus the close-up's wink and the logo) in a folder, then `python tools/gen_montage.py <folder> --cartoon` (needs ffmpeg and Pillow) | the photo montage |
 | Montage end card | `montage-photos/honda-logo.png` (a dark logo, transparent or on white): drawn in red on black | none |
 | Pokédeck logo card | `python tools/gen_montage.py <folder> --logo` → `data/logo_wide.bin`, the end card alone at 480x272 | its logo sound plays on a black screen |
-| Pixel McQueen | a 200 × 66 side view facing right, then `python tools/gen_mcqueen_sprite.py montage-photos/mcqueen.png` → `data/mcqueen.bin` (new art sets `--wheels`, `--head`, `--tail`, `--beam`) | his opening is left out |
 | Intro video | `python tools/gen_intro.py my.mp4` → `data/intro.bin` + `.pcm` (20 fps, 48 kHz sound; `--seg START-END` cuts, played in order; needs ffmpeg). One of the random boot openings | the drive openings only |
 | Second intro video | `python tools/gen_intro.py clip.mp4 --seg 0-99 --out max --letterbox --q 8 --fps 16` → `data/max.bin` + `.pcm` (the whole 16:9 frame under the boot log, 16 fps), another random opening | one video opening fewer |
 | Update screen backdrop | `python tools/gen_backdrop.py` → `data/backdrop.bin` (Green Hill Zone, rebuilt from the s1disasm disassembly, fetched into `sonic-sprites/ghz/`) | the battle box on firmware updates |
@@ -225,7 +222,6 @@ media partition with `pio run -e s3 -t uploadmedia`. Without it the deck uses bu
 | Sonic waiting | `python tools/gen_idle_sprite.py` → `data/idle.bin` (rebuilt from the s1disasm disassembly, fetched into `sonic-sprites/`) | Pikachu on "Waiting for a song..." |
 | Wolf howl | `python tools/gen_howl.py wolf.ogg` → `data/howl.pcm` (cut 13-19.5 s by default, `--start`/`--end`; needs ffmpeg), for example the public-domain ["Wolf howls.ogg"](https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg) | a synthesised howl |
 | Gauges, Suki look | frames of the film monitor in `suki-frames/` (`master.png`, `notext.png`), then `python tools/gen_suki_hud.py` → `data/suki.bin` (`--preview out.png` shows it) | the street look |
-| Car sprite | edit and run `python tools/gen_car_sprite.py` (`--png out.png` previews it) | a silver sedan |
 | Song colours | your picks in `src/util/black/songpicks.inc`, colour `#tags` in a playlist's description ([how](docs/yellow-deck.md#which-colour)) | mood, genre and cover |
 
 Convert other audio formats to WAV first, for example `ffmpeg -i in.mp3 in.wav`. After

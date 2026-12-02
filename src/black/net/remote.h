@@ -8,7 +8,7 @@
 // /playlists/play?id=<playlist id>, signed (util/black/playlists). Off when REMOTE_TOKEN is empty. Runs in its own idle-priority task
 // (4 KB stack), so a slow client never stalls the display; Spotify polling is untouched.
 namespace remote {
-// Starts the task; it serves once `hold` is false (the boot scene) and WiFi is up, then logs
+// Starts the task; it serves once `hold` (may be null) is false and WiFi is up, then logs
 // the address.
 void begin(bool (*hold)());
 // The status screen's text for GET /state ("" while the deck shows the song). Any task.

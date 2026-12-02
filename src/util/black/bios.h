@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 // The boot's BIOS-style check screen: the script (which line shows when) and its text layout.
-// PURE, host-tested; bootscene draws it. `t` is ms since the screen started.
+// PURE, host-tested; ui/bootterm types it. `t` is ms since the screen started.
 namespace bios {
 constexpr int COLS = 52;                 // characters per line (6 px font, 320 px wide)
 constexpr uint32_t DOTS_MS = 180;        // a check's dot leader fills in over this time

@@ -79,66 +79,22 @@ Its web server (port 80) answers `GET /` (the phone page) and `GET /icon.png`, b
 - **Night mode, black deck** (`util/daynight`, `net/clock`, `ui/backlight`) — 18:00–06:00 local time
   (SNTP; `TIMEZONE` in `src/config.h`, daylight saving included): "Moonlit battle" palette (`ui/theme` `NIGHT`) and a dimmer backlight.
   The yellow deck uses the same schedule for its backlight only.
-- **Greeting** (`audio/greeting`) — boot sound: the embedded `data/greeting.pcm` (16-bit mono
-  16 kHz) played through the ES8311 (`board/s3/sink_es8311`) in a one-shot task. From cold the
-  speaker gets 400 ms to wake before the first sample (with 60 ms the deck's own mic heard a clip's
-  first ~0.3 s missing; `-D AUDIO_PROBE` logs that test); after a 16 kHz clip the output stays on,
-  sending silence, for 20 s, so the next clip starts at once; `tools/greeting_clip.py` falls back to the default chime at build time.
-  The boot opening picks the clip: the Honda's drive
-  plays `data/greeting.pcm`, McQueen's `data/greeting_alt.pcm` (`tools/gen_greeting.py --alt`),
-  the kiss none (`greeting::choose`, `util/intropick::greetingFor`).
-- **Boot sound rosters** (`util/sndroster`, `util/soundpick`, `audio/greeting`) — the Honda's
-  drive greeting, the montage start and the Honda logo sound each come from a roster:
-  `data/drive.snd`, `opener.snd` and `finale.snd` (git-ignored), built by `tools/gen_rosters.py`
-  from the WAVs listed in `data/rosters.txt` (git-ignored; format in `data/rosters.example.txt`):
-  up to 32 clips of up to 4 s each, 16-bit mono 16 kHz, trimmed at -45 dB, faded out over 20 ms
-  and levelled to 0.12 RMS (peaks capped at 95 %). `setup()` (`pickSounds`) picks one per
-  slot at random, never last boot's (NVS `boot`/`drive`, `opener`, `finale`): the logo's first,
-  then a montage start among the clips that end before it starts (`bootscene::openerFits`, the
-  rule the scene applies); the drive's only for the Honda's opening. A slot without a roster plays
-  its single file (`greeting.pcm`, `opener.pcm`, `finale.pcm`). A fourth roster, `connect.snd`
-  (NVS `connect`), is the WiFi-connected chime: the boot scene cues it (`greeting::playConnect`)
-  once it's online and the greeting is over, and leaves the cruise (or, after a video, starts the
-  montage) when it has played, at most 3 s later; it has no single file, so no roster means no
-  chime. Serial: `[boot] sounds: drive=… opener=… finale=… connect=…`.
-- **Sound timing** (`bootanim::SOUND_LEAD_MS`, `introclock::elapsed`, `greeting::level`) — a clip
-  is heard ~0.45 s after it's cued from cold (task, codec bring-up, the speaker's wake), ~10 ms
-  while the output is still on from the last clip (`greeting::warm`), so the pictures follow
-  the sound, not the cue: an intro video's frames run from its sound's first sample (frame 0 holds
-  up to 0.8 s for it), the drive's car lights follow the greeting as heard, the montage start is
-  cued that much (warm or cold) before the first photo (in the brake's fade) and the logo sound that much before
-  its frame. Serial: `[greeting] <clip>: out N ms after its cue`.
-- **Boot opening** (`util/intropick`) — `setup()` picks one of four openings each boot:
-  your intro video ("kiss"), the Honda's night drive, McQueen's, or the second video ("max").
-  Random, never last boot's (NVS `boot`/`last`), and only from what the build has (the clips,
-  `data/mcqueen.bin`); the Honda is always there. `-D INTRO_FORCE=\"kiss\"` (or `honda`,
-  `mcqueen`, `max`) forces one for testing. The car
-  openings start their drive before WiFi connects; every opening ends in the montage.
-- **Intro video** (`ui/intro`, `util/introclock`, `util/termblend`) — the kiss opening,
-  on its own task while WiFi connects and the network task logs into Spotify underneath; then
-  straight to the montage. The boot terminal types over it: `ui/bootterm` draws into a 206×60
-  sprite, and `termblend` paints it into each decoded JPEG block (glyphs over a half-bright panel,
-  by shifts: a per-channel blend cost 5 ms a frame), so the video never wipes it. If the deck
-  isn't online when the clip ends, the last frame holds with `WI-FI ... RETRYING...` until it is
-  (`intro::wait()`). `data/intro.bin` (from `tools/gen_intro.py`; `tools/intro_clip.py` writes an
-  empty one that turns it off) holds 320×240 baseline JPEG frames in the montage's container, 20
-  fps, with `data/intro.pcm` (48 kHz mono) as its sound. Frames are decoded with JPEGDEC and
-  pushed without DMA (~50 ms a frame: `initDMA()` left every later draw black); `introclock`
-  picks the frame by time, so late frames are skipped instead of slowing the clip. If the task
-  can't start, the deck skips the intro.
-- **Boot scene** (`ui/bootscene`, `ui/bootterm`, `ui/carlook`, `ui/car_sprite`, `util/carbin`,
-  `ui/montage`, `util/bootanim`, `util/loudness`) — own task at boot. The car is a `carlook::Look`:
-  the committed Honda, or McQueen from the git-ignored `data/mcqueen.bin` ("CAR1": size, wheel and
-  light anchors, kinds and RGB565, from `tools/gen_mcqueen_sprite.py`), each with its own rims.
-  `bootterm` is the on-board terminal (the BIOS log) shared with the intro. Without a drive (the
-  kiss) the scene waits for WiFi and starts at the montage. Cruising: sky drawn once, y 72–239 re-rendered through one
-  320×24 strip (15 KB, freed before the montage) over a copy of the layers that never move (sky
-  band, trees, asphalt; 105 KB in PSRAM), the underglow and lamp light from alpha tables (9 KB);
-  brake: the same frame while the LEDC hardware fades the backlight (`backlight::fadeOut`; whole-screen
-  pixel fade without it), the first photo relights it; montage: JPEG frames from the embedded
-  `data/montage.bin` decoded straight to the display (~10 fps); drive ~19 fps (~52 ms/frame, 24 of
-  them the push at 40 MHz; 80 MHz corrupted the picture). `setup()`
-  waits for it; `loop()` and the late-WiFi path wait while active.
+- **Boot** (`ui/opening`, `ui/montage`, `util/introclock`) — `setup()` starts the OBD link, the
+  cameras and the network task (WiFi, Spotify login and polls underneath, `net::connectAny` never
+  called here), then `opening::play` shows the media pack's `data/montage.bin` (`tools/gen_montage.py`, `uploadmedia`;
+  ending in the red-on-black logo card) silently, by the clock: `introclock::frameAt` picks the
+  frame, so a slow decode skips frames and the montage keeps its length. JPEGs are decoded with the
+  plain tjpgd functions into a borrowed workspace (the TJpg_Decoder class kept 3.5 KB of static RAM
+  that Spotify's TLS needed). A missing, empty or corrupt montage, or no memory for the workspace,
+  skips it. The GAUGES switch is on at boot, so the deck comes up on the gauges. A quiet boot (the
+  network task's self-heal restart, `util/quietboot`) skips the montage. Serial:
+  `[opening] N ms, i of n frames`.
+- **Greeting** (`audio/greeting`) — the clip player: 16-bit mono 16 kHz through the ES8311
+  (`board/s3/sink_es8311`) in a one-shot task. From cold the speaker gets 400 ms to wake before the
+  first sample (with 60 ms the deck's own mic heard a clip's first ~0.3 s missing; `-D AUDIO_PROBE`
+  logs that test); after a 16 kHz clip the output stays on, sending silence, for 20 s, so the next
+  clip starts at once. On the black deck it plays the camera alerts and the howl; the boot sounds
+  (`util/sndroster`, `util/soundpick`, `util/intropick`) are the Pokédeck's opening.
 - **Status screens** (`util/linkstatus`, `ui/statusscene`, `ui/status_sprite`) — when
   Spotify can't be polled: whose fault it is (no WiFi, no internet, Spotify error, rejected
   certificate) plus a bundled Pokémon per cause on the battle platform with a speech bubble,
@@ -527,7 +483,7 @@ greeting and the logo with no wait; without a card, the built-in chime alone.
     - speed cameras: cameras, camclip, camlist, camseq, camsign, camtone, camwire, markissue, nmea
   - `common/` (both decks): bootguard, crashrecord, daynight, decklink, hotspotip, jsonflat, jsonpath,
     netdiag, netup, otaview, readguard, remotegate, rgb565, roam, termpal, text, version
-  - `black/`: animdata, artmap, backdrop, bios, bootanim, carbin, ctxcache, dexset, genre (+
+  - `black/`: animdata, artmap, backdrop, bios, carbin, ctxcache, dexset, genre (+
     genre_data.inc), genrebadge, glyphrun, howl, idlesprite, idlewait, interp, introclock,
     intropick, karaokemode, karaokepal, karaokepick, linkstatus, loudness, lrcmatch, lrcstream,
     lyricbuf, lyricface, mediapack, netplan, playerjson, playlists, qrfit, quietboot, ridersprite,
@@ -539,7 +495,7 @@ greeting and the logo with no wait; without a card, the built-in chime alone.
     (`--list` prints the groups).
 - **Host tests** (`test/`, one Unity suite per module, `tools/run_tests.ps1`): every module in
   `src/util/` (`lyricstatus` is tested in `netplan`'s suite, `version` in `bios`'s), plus the pure
-  drawing and data modules `black/ui/{accents,car_sprite,carlook,cjkfont,emojifont,icon_map,
+  drawing and data modules `black/ui/{accents,cjkfont,emojifont,icon_map,
   lyricmsg,montage,pokeball,qrcard,status_sprite,statusscene,sunset,theme,typebadge}`,
   `black/pokemon/dex`, `yellow/ui/{gojiraname,presslook,termfont}` and the CA
   bundle.
@@ -552,8 +508,8 @@ Build flags that are never set in `platformio.ini`; add one for a desk check, th
 
 | Flag | Deck (env) | What it does |
 |---|---|---|
-| `-D INTRO_FORCE=\"kiss\"` (or `honda`, `mcqueen`, `max`) | black (`s3`) | Forces that boot opening (`main.cpp`, `util/intropick`). |
-| `-D SOUND_FORCE=\"drive:3,opener:0,finale:11\"` (any subset) | black (`s3`) | Forces those boot sound roster indices (`main.cpp` `pickSounds`, `util/soundpick`). |
+| `-D INTRO_FORCE=\"kiss\"` (or `honda`, `max`) | Pokédeck (`pokedeck`) | Forces that boot opening (`ui/bootpick`, `util/intropick`). |
+| `-D SOUND_FORCE=\"drive:3,opener:0,finale:11\"` (any subset) | Pokédeck (`pokedeck`) | Forces those boot sound roster indices (`ui/bootpick`, `util/soundpick`). |
 | `-D OTA_DEMO` | black (`s3`) | The update screen on a loop with no upload: 0-99 %, Done, then Failed (`main.cpp`). |
 | `-D NIGHT_TEST` | yellow (`ledpanel`) | Night whatever the time, synced clock or not: the night backlight and palette, with a serial tuner to try night colours and the backlight live (`docs/yellow-deck.md` "Night"; `ledpanel.cpp` `tuneLine`). |
 | `-D THEME_TEST=<0..7>` | yellow (`ledpanel`) | Forces that swatch's terminal theme whatever the inside light does (`ledpanel.cpp`). |

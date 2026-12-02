@@ -5,6 +5,16 @@ and versions follow [semantic versioning](https://semver.org) (README "Versionin
 
 ## [Unreleased]
 
+### Black deck boot
+- **Changed:** the black deck boots with a silent montage ending in the red-on-black logo card,
+  then goes straight to the gauges. Nothing waits for WiFi: the OBD link, the cameras and the
+  network task start first, and WiFi and Spotify join underneath. The GAUGES switch is on at every
+  boot (turned off, the music screens show until the next boot).
+- **Removed:** the black deck's night drives, intro videos, boot sounds and its car sprites
+  (`ui/bootscene`, `ui/intro`, `ui/carlook`, `ui/car_sprite`, `util/bootanim`,
+  `tools/gen_car_sprite.py`); the videos and sounds stay the Pokédeck's opening. Flash the black
+  deck with its media (`uploadmedia`) after rebuilding `montage.bin` from the cartoon stills.
+
 ### Decks together
 - **Fixed:** the Pokédeck didn't follow the car light's colour: it and the black deck shared a name and
   an address, and the yellow deck sent the colour to only one. The black deck is now

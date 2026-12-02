@@ -153,7 +153,7 @@ void logoScene(JPEGDEC* jpeg, bool screen, bool afterVideo) {
 
 void play(const bootpick::Plan& plan, bool screen, bool (*online)()) {
     // ~18 KB of decoder state, for the opening only.
-    // Internal RAM decodes faster; PSRAM when it's short (as black/ui/intro).
+    // Internal RAM decodes faster; PSRAM when it's short (as the black deck's video player did).
     void* mem = screen ? heap_caps_malloc(sizeof(JPEGDEC), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : nullptr;
     if (screen && !mem) mem = heap_caps_malloc(sizeof(JPEGDEC), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     JPEGDEC* jpeg = mem ? new (mem) JPEGDEC() : nullptr;

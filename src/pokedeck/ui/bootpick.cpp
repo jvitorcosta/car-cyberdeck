@@ -1,4 +1,4 @@
-// pickOpening and pickSounds of black/main.cpp, for the card's files (bootpick.h).
+// The boot opening and sound picks (once black/main.cpp's pickOpening and pickSounds), for the card's files (bootpick.h).
 #include "bootpick.h"
 #include <Arduino.h>
 #include <Preferences.h>
