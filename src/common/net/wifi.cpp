@@ -17,9 +17,10 @@ static int s_lastIndex = -1;      // the one before a drop (two tries when it wa
 constexpr uint32_t CONNECT_TRY_MS = 8000;   // per network in connectAny()
 constexpr uint32_t CHECK_MS = 5000;         // loop(): reconnect check period
 // Failed reconnects wait longer before the next (util/netup Rejoin) on the yellow deck and the OBD
-// deck, where the joins take the radio from BLE (the lights, the OBD adapter). The black deck has no
-// BLE to share it with and rejoins the hotspot as soon as it can (its Health handles a WiFi that
-// never comes back).
+// deck, where the joins take the radio from BLE (the lights, the OBD adapter). The black deck shares
+// its radio with the OBD link too (BLE) but still rejoins the hotspot as soon as it can, every
+// try (its Health handles a WiFi that never comes back): check the OBD reply rate with the hotspot
+// off before changing that.
 #if defined(YELLOW_DECK) || defined(OBD_DECK)
 constexpr bool BACK_OFF = true;
 #else

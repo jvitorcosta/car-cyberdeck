@@ -1,7 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
-// The boot scene's photo montage (data/montage.bin, built by tools/gen_montage.py): "MTG1",
+// The boot photo montage (black deck ui/opening, the Pokédeck's; data/montage.bin, built by tools/gen_montage.py): "MTG1",
 // u16 count, u16 fps, count x (u32 offset, u32 size), JPEG frames. PURE, host-tested.
 // A missing, empty or corrupt file reads as 0 frames.
 namespace montage {

@@ -33,7 +33,7 @@
 
 namespace remote {
 static WebServer* s_server = nullptr;   // created only when the remote is on
-static bool (*s_hold)() = nullptr;      // true while the boot scene runs (its clips own the audio)
+static bool (*s_hold)() = nullptr;      // none on the black deck now: serves once WiFi is up
 static remotegate::Gate s_gate(REMOTE_TOKEN);
 
 // The phone page. Add it to the Home Screen from Safari (Share -> Add to Home Screen) with the

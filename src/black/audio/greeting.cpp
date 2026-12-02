@@ -116,7 +116,7 @@ void pick(Slot s, int i) {
     }
 }
 
-// The clip play(), durationMs() and level() agree on (the boot scene's timing and car lights).
+// The clip play(), durationMs() and level() agree on (the opening's timing).
 static const Clip& greetingClip() {
     if (s_choice == intropick::NONE) return SILENT;
     if (s_choice == intropick::ALT && present(clips().greetingAlt)) return clips().greetingAlt;
@@ -230,7 +230,7 @@ static void start(const Clip* c, const char* name) {
     s_cuedAt.store(millis());
     s_playing.fetch_add(1);
     if (xTaskCreate(task, name, 3072, const_cast<Clip*>(c), 1, nullptr) != pdPASS) {
-        s_playing.fetch_sub(1);              // never started: don't keep the boot scene waiting
+        s_playing.fetch_sub(1);              // never started: don't keep the opening waiting
         Serial.printf("[greeting] %s: no memory for its task\n", name);
     }
 }

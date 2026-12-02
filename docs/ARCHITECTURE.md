@@ -81,7 +81,7 @@ Its web server (port 80) answers `GET /` (the phone page) and `GET /icon.png`, b
   The yellow deck uses the same schedule for its backlight only.
 - **Boot** (`ui/opening`, `ui/montage`, `util/introclock`) — `setup()` starts the OBD link, the
   cameras and the network task (WiFi, Spotify login and polls underneath, `net::connectAny` never
-  called here), then `opening::play` shows the embedded `data/montage.bin` (`tools/gen_montage.py`,
+  called here), then `opening::play` shows the media pack's `data/montage.bin` (`tools/gen_montage.py`, `uploadmedia`;
   ending in the red-on-black logo card) silently, by the clock: `introclock::frameAt` picks the
   frame, so a slow decode skips frames and the montage keeps its length. JPEGs are decoded with the
   plain tjpgd functions into a borrowed workspace (the TJpg_Decoder class kept 3.5 KB of static RAM

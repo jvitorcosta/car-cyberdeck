@@ -54,6 +54,14 @@ void test_clock_wraps_with_millis() {
     TEST_ASSERT_EQUAL_UINT32(50, introclock::elapsed(0xFFFFFFF0u + 80u, 0xFFFFFFF0u, 0xFFFFFFF0u + 30u, true));
 }
 
+// A montage whose header says hours (a bad count or fps) must not hold the boot: at most MAX_MS.
+void test_length_is_capped() {
+    TEST_ASSERT_EQUAL_UINT32(5000, introclock::lengthMs(50, 10, 30000));       // 5 s: as it is
+    TEST_ASSERT_EQUAL_UINT32(30000, introclock::lengthMs(65535, 1, 30000));    // ~18 h: capped
+    TEST_ASSERT_EQUAL_UINT32(0, introclock::lengthMs(0, 10, 30000));           // no clip
+    TEST_ASSERT_EQUAL_UINT32(0, introclock::lengthMs(10, 0, 30000));           // no fps
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_frames_follow_the_clock);
@@ -61,5 +69,6 @@ int main() {
     RUN_TEST(test_no_clip_is_done_at_once);
     RUN_TEST(test_clock_follows_the_sound);
     RUN_TEST(test_clock_wraps_with_millis);
+    RUN_TEST(test_length_is_capped);
     return UNITY_END();
 }

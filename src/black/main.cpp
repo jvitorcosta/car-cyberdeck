@@ -231,9 +231,8 @@ void setup() {
     mem::log("obd link");
     nettask::start();
     if (!quiet) opening::play(s_tft);
-    const auto busy = [] { return false; };   // nothing holds the display once setup() ends
-    remote::begin(busy);
-    ota::begin(COCKPIT_MDNS_NAME, busy);
+    remote::begin(nullptr);   // no hold: they serve once WiFi is up
+    ota::begin(COCKPIT_MDNS_NAME);
     // The UI loop is watched from here (the core feeds it before each loop()); the opening is not.
     enableLoopWDT();
 }
