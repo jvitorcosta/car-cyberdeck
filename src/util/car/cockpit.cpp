@@ -78,7 +78,8 @@ void scene(const obdwire::Live& l, bool coolBad, bool battBad, int storedCodes, 
     fill(&s.card[COOL], "COOL", live ? l.coolC : nan, 0, "\xB0", sukiride::coolFrac(live ? l.coolC : nan), 0.64f, live && coolBad);
     fill(&s.card[BATT], "BATT", l.volts, 1, "V", sukiride::battFrac(l.volts), -1.0f, live && battBad);
     // KM/L is the trip's average, not the instant one (the car's own dash shows that); like the trip, it stays without the link
-    fill(&s.card[KMPL], "KM/L", l.tripKmL, 1, "", clamp01(l.tripKmL / 25.0f), -1.0f, false);
+    const float kmpl = obdwire::shownTripKmL(l);
+    fill(&s.card[KMPL], "KM/L", kmpl, 1, "", clamp01(kmpl / 25.0f), -1.0f, false);
     fill(&s.card[THR], "THR", live ? l.throttle : nan, 0, "%", sukiride::thrFrac(live ? l.throttle : nan), 0.85f, false);
     fill(&s.card[LOAD], "LOAD", live ? l.load : nan, 0, "%", clamp01((live ? l.load : nan) / 100.0f), 0.85f, false);
     gaugehud::text(std::isfinite(l.tripKm) ? std::fmin(l.tripKm, 999.9f) : l.tripKm, 1, s.trip, sizeof s.trip);   // stays shown without the link; 999.9 at most

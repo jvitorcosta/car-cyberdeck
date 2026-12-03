@@ -113,6 +113,10 @@ void test_the_km_per_l_row_is_the_trip_average_and_stays_without_the_link() {
     l.kml = 15.0f;   // an instant reading must not stand in for it
     scene(l, false, false, 0, false, &s);
     TEST_ASSERT_EQUAL_STRING("--", s.card[KMPL].val);
+    l.tripKmL = 0.0f;
+    l.tripKm = 0.2f;   // idling before the first metres: "--", as on the Wheel and Ride screens, not 0.0
+    scene(l, false, false, 0, false, &s);
+    TEST_ASSERT_EQUAL_STRING("--", s.card[KMPL].val);
 }
 
 void test_unknown_numbers_are_dashes() {

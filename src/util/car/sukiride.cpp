@@ -597,7 +597,7 @@ static void tiles(const Art& a, const Look& k, const Scene& s, Canvas& cv) {
         text(cv, a, F_SMALL, x + 5, TY + 10.5f, c.label, Align::Left, k.md);
         // the unit on the label's line, so the value has the tile's whole width
         if (c.unit[0]) text(cv, a, F_SMALL, x + TW - 4, TY + 10.5f, c.unit, Align::Right, k.dm);
-        const bool shown = s.live || i == 2;   // the trip stays
+        const bool shown = s.live || i == 0 || i == 2;   // the trip and its km/l average stay
         text(cv, a, F_VALUE, x + TW - 4, TY + TH - 5.5f, c.val, Align::Right, shown ? k.tx : k.dm);
     }
     const float x = tileX(3);

@@ -281,7 +281,7 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   `GAUGES DEMO` says DEMO in its corner.
 - `ui/sukirideview`: the HUD's Ride screen, the fourth GAUGES screen: the film art recoloured to the deck's
   theme, with the girl animated by the true speed, the speed card with a 13-sample RPM trace, the estimated
-  gear, km/l, intake air, trip km and the THR, COOL and BATT bars. The art (`sukiride.bin`, from
+  gear, the trip's km/l average, intake air, trip km and the THR, COOL and BATT bars. The art (`sukiride.bin`, from
   `tools/gen_suki_ride.py`, git-ignored) is linked into the app; a build without it falls back to the other
   screens (`ui::rideReady()`). Region buffer in PSRAM, a region pushed when its key changed. The scene and
   drawing are `util/car/sukiride` (host-tested).
