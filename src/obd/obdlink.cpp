@@ -192,13 +192,14 @@ bool send(const char* cmd) {
 }
 
 // raw on one line for the log ('\n' as '|'), at most 80 characters (200 for the fuel level's long reply).
-void logRaw(const char* what, const char* raw, size_t max = 80) {
+void logRaw(const char* what, const char* raw, size_t max = 80, To to = To::Kept) {
     char line[201];
     if (max > sizeof line - 1) max = sizeof line - 1;
     size_t i = 0;
     for (; raw[i] && i < max; ++i) line[i] = raw[i] == '\n' ? '|' : raw[i];
     line[i] = '\0';
-    say("%.*s -> \"%s\"\n", (int)strcspn(what, "\r"), what, line);
+    if (to == To::Ring) sayRing("%.*s -> \"%s\"\n", (int)strcspn(what, "\r"), what, line);
+    else say("%.*s -> \"%s\"\n", (int)strcspn(what, "\r"), what, line);
 }
 
 // Sends cmd and reads up to the '>' prompt (or the timeout) into out, '\r' as '\n'. False when
@@ -526,9 +527,12 @@ bool readFuelLevel(fuel22::Plan& plan) {
     watchdog::feed();
     float litres = NAN;
     bool ok = false;
+    static bool kept = false;                      // the first reply since boot: a kept slot; the rest: the ring
+    const To to = kept ? To::Ring : To::Kept;
+    kept = true;
     if (ask(fuel22::SET_METER, ack, sizeof ack, ASK_MS) && strstr(ack, "OK")) {
         const bool got = ask(fuel22::ASK, raw, sizeof raw, 3000);   // ISO-TP: several frames
-        logRaw(fuel22::ASK, got ? raw : "(timeout)", 200);   // the whole reply: the byte offset is unverified
+        logRaw(fuel22::ASK, got ? raw : "(timeout)", 200, to);   // the whole reply: the byte offset is unverified
         ok = got && fuel22::parse(raw, &litres);
     } else {
         logRaw(fuel22::SET_METER, ack[0] ? ack : "(no answer)");
@@ -547,7 +551,8 @@ bool readFuelLevel(fuel22::Plan& plan) {
         s_view.fuelL = litres;
         s_view.fuelAtMs = millis();
         xSemaphoreGive(s_lock);
-        say("fuel level %.2f L\n", static_cast<double>(litres));
+        if (to == To::Ring) sayRing("fuel level %.2f L\n", static_cast<double>(litres));
+        else say("fuel level %.2f L\n", static_cast<double>(litres));
     } else if (plan.off()) {
         say("fuel level: no usable answer 3 times, not asked again this link");
     }
@@ -582,6 +587,7 @@ void session() {
     plan.setSupported(bits);
     bool first = true;                             // the first PID may say SEARCHING... for seconds
     bool quietSaid[(int)Pid::COUNT] = {};          // NO DATA logged once per value per link
+    bool errorKept[(int)Pid::COUNT] = {};          // a value's first bad reply: a kept slot; the rest: the ring
     fuel22::Plan fuelPlan;
     bool fuelStarted = false;                      // ATDPN asked once the car answers
     uint32_t batteryAt = millis(), codesRetryAt = millis();
@@ -627,7 +633,10 @@ void session() {
         first = false;
         float v = 0.0f;
         const obd::Reply r = got ? obd::parse(p, raw, &v) : obd::Reply::Error;
-        if (r == obd::Reply::Error) logRaw(obd::request(p), got ? raw : "(timeout)");
+        if (r == obd::Reply::Error) {
+            logRaw(obd::request(p), got ? raw : "(timeout)", 80, errorKept[(int)p] ? To::Ring : To::Kept);
+            errorKept[(int)p] = true;
+        }
         else if (r == obd::Reply::NoData && !quietSaid[(int)p]) {   // what the car says it lacks
             quietSaid[(int)p] = true;
             logRaw(obd::request(p), raw);
