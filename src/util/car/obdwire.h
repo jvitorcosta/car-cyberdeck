@@ -55,4 +55,10 @@ Live fromReadings(obdplan::Link link, const float* value, const bool* have, cons
 // KM/L now (fueleco's, one step per air reading) while it still means something: the link live and
 // an air reading (MAF or MAP) still fresh, else NAN, so an old figure never outlives its drive.
 float freshKml(float kml, obdplan::Link link, const bool* have, const uint32_t* atMs, uint32_t nowMs);
+// KM/L as the screens show it: the trip's average (km / litres since the deck powered on with the car), NAN under
+// TRIP_KML_MIN_KM (idling before the first metres would read 0.0; lower than fueleco::Trip::MIN_KM, which guards
+// the range maths). It stays when the link drops, like the trip. "Since power-on": a deck reboot mid-drive restarts it,
+// and POST /trip/reset only zeroes the trip clock, not the km or this average.
+constexpr float TRIP_KML_MIN_KM = 0.5f;
+inline float shownTripKmL(const Live& l) { return l.tripKm >= TRIP_KML_MIN_KM ? l.tripKmL : NAN; }
 }  // namespace obdwire

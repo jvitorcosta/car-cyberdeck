@@ -182,6 +182,7 @@ static obdwire::Live live() {
     l.link = obdplan::Link::Live;
     l.kmh = 62.4f; l.rpm = 2100; l.coolC = 88; l.volts = 14.06f; l.throttle = 24; l.intakeC = 31; l.kml = 15.84f;
     l.tripKm = 12.4f;
+    l.tripKmL = 13.06f;
     return l;
 }
 
@@ -215,7 +216,7 @@ void test_scene_from_the_values() {
     TEST_ASSERT_TRUE(s.live);
     TEST_ASSERT_EQUAL_STRING(" 62", s.speed);
     TEST_ASSERT_EQUAL_STRING("2100", s.rpm);
-    TEST_ASSERT_EQUAL_STRING("15.8", s.chip[0].val);
+    TEST_ASSERT_EQUAL_STRING("13.1", s.chip[0].val);   // the trip's average, not the instant 15.8
     TEST_ASSERT_EQUAL_STRING("31", s.chip[1].val);
     TEST_ASSERT_EQUAL_STRING("C", s.chip[1].unit);
     TEST_ASSERT_EQUAL_STRING("THR", s.rib[0].label);
@@ -244,7 +245,7 @@ void test_scene_from_the_values() {
     TEST_ASSERT_EQUAL_STRING("", s.rib[1].unit);
     TEST_ASSERT_EQUAL_INT(0, s.rib[1].lit);
     TEST_ASSERT_FALSE(s.rib[1].bad);   // no alert from stale values
-    TEST_ASSERT_EQUAL_STRING("--", s.chip[0].val);
+    TEST_ASSERT_EQUAL_STRING("13.1", s.chip[0].val);   // the trip's average stays, like the trip
     TEST_ASSERT_EQUAL_STRING("12.4", s.chip[2].val);   // the trip stays
     TEST_ASSERT_EQUAL_INT(0, s.gear);
     TEST_ASSERT_EQUAL_INT(7, s.cel);

@@ -42,7 +42,7 @@ void text(Cell c, const obdwire::Live& l, char out[TEXT]) {
                 return;
             }
             return kml(l.kml, out);
-        case Cell::TripKml: return kml(l.tripKmL, out);
+        case Cell::TripKml: return kml(obdwire::shownTripKmL(l), out);
         case Cell::TripKm: return tenths(l.tripKm, out);
         case Cell::Range:
             if (!std::isfinite(l.rangeKm) || !(l.rangeKm >= 0.0f)) return dashes(out);

@@ -92,6 +92,10 @@ void test_values_fit_five_characters() {
     TEST_ASSERT_EQUAL_STRING("--", cell(Cell::TripKml, l));
     l.tripKmL = -0.0f;       // a computed -0 is 0, never "-0.0"
     TEST_ASSERT_EQUAL_STRING("0.0", cell(Cell::TripKml, l));
+    const float km = l.tripKm;
+    l.tripKm = 0.2f;         // idling before the first metres: "--", as on the other screens
+    TEST_ASSERT_EQUAL_STRING("--", cell(Cell::TripKml, l));
+    l.tripKm = km;
     l.tripRs = -0.0f;
     TEST_ASSERT_EQUAL_STRING("0.0", cell(Cell::TripRs, l));
 }

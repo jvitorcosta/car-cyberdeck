@@ -6,7 +6,7 @@
 // Refined", then João's full-screen mock v19): the girl from the film monitor on the right, animated
 // from real cels and scaled evenly to the deck's full height, and on the left a panel the deck draws
 // itself in the theme's own colours: the SUKI letters, a speed card (three seven-segment cells and a
-// short RPM trace), four equal tiles (km/l now, intake air, trip km, the estimated gear) and three
+// short RPM trace), four equal tiles (the trip's km/l average, intake air, trip km, the estimated gear) and three
 // identical bars (THR, COOL, BATT) with 16-pill tracks.
 // It follows the deck's theme (termpal's nine, day and night): the art is stored once as 8-bit indices
 // into one palette, and the palette is recoloured per theme here (the mock's recolour(): hues move to

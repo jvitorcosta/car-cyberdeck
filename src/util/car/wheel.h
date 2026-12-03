@@ -4,7 +4,7 @@
 #include "cockpit.h"
 #include "obdwire.h"
 // The Wheel gauge screen (the sixth GAUGES screen): a race-wheel layout, the speed in a framed box in the middle
-// with 15 rev lights above it. Left column COOL, INTAKE, BATT; right column KM/L (the instant one), FUEL (percent of
+// with 15 rev lights above it. Left column COOL, INTAKE, BATT; right column KM/L (the trip's average since power-on, from 0.5 km), FUEL (percent of
 // the 44 L tank) and RANGE; under the speed the RPM, then THR and LOAD as 11-tick bars; a strip with TRIP km and
 // TRIP TIME at the bottom. The boxes have corner-bracket borders. An alert fills its box and, for a hot engine, a
 // low battery, NO LINK or KEY ON, a banner covers the bottom strip. CHK and DEMO are a small pill in the speed's
