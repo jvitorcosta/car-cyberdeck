@@ -45,7 +45,7 @@ UDP sender (`audio/musicsvc`, started on demand), the update listener (`net/ota`
 boot the boot scene and intro video (core 1) and the one-shot sound task.
 
 Its web server (port 80) answers `GET /` (the phone page) and `GET /icon.png`, both public;
-`GET /state`, `GET /link`, `GET /music`, `GET /karaoke`, `GET /obd`, `GET /gauges`, `GET /playlists` and `GET /playlists/play`, which take
+`GET /state`, `GET /link`, `GET /music`, `GET /karaoke`, `GET /obd`, `GET /obdlog`, `GET /gauges`, `GET /playlists` and `GET /playlists/play`, which take
 `k=<REMOTE_TOKEN>` or a signature (see [Between the devices](#between-the-devices)); and `POST /play?clip=howl`, `POST /trip/reset` and
 `GET /music/debug`, which take `k=` only.
 
@@ -306,7 +306,8 @@ starts is ~107 KB free, ~98 KB in one piece, against ~172 KB before).
   keys are `util/car/wheel` (host-tested). Spec: `docs/superpowers/specs/2026-12-01-wheel-screen-design.md`.
 - `car/gauges` also keeps the trip and the fuel book: the trip time, and the litres charged to the
   book (NVS `car`/`fuel`) every 30 s by `util/car/tripbook` (host-tested), from the UI loop.
-- `net/remote`: `GET /obd` (the values as one JSON line, for another deck), `GET /gauges?on=1|0`
+- `net/remote`: `GET /obd` (the values as one JSON line, for another deck), `GET /obdlog` (the OBD
+  link's own log lines as plain text, to check the car over WiFi with no USB), `GET /gauges?on=1|0`
   (the switch; the phone page's GAUGES button) and `GET /fill?p=6.49` (a full tank; the page's
   FULL TANK button), signed or `k=`.
 - `core/serialcmd`: desk commands on the USB serial: `GAUGES ON` / `OFF`, `GAUGES DEMO` (the HUD
