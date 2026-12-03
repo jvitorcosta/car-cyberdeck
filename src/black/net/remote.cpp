@@ -24,6 +24,7 @@
 #include "../car/camsound.h"
 #include "../car/gauges.h"
 #ifdef OBD_LINK
+#include <esp_heap_caps.h>
 #include "../../obd/obdlink.h"
 #include "../../util/car/obdlog.h"
 #endif
@@ -261,9 +262,12 @@ static void handleObd() {
 // link already printed and asks the car nothing. Signed or the key, like /obd.
 static void handleObdLog() {
     if (!reqauth::pass(*s_server, s_gate, "/obdlog", "wrong key")) return;
-    static char* buf = static_cast<char*>(mem::bigAlloc(obdlog::DUMP));   // PSRAM, once
+    // PSRAM only (no internal fallback: ~20 KB there would eat the TLS block), tried again while null.
+    static char* buf = nullptr;
+    if (!buf) buf = static_cast<char*>(heap_caps_malloc(obdlog::DUMP, MALLOC_CAP_SPIRAM));
     if (!buf) { s_server->send(503, "text/plain", "no memory"); return; }
     const size_t len = obdlink::logDump(buf, obdlog::DUMP);
+    if (!len) { s_server->send(503, "text/plain", "no log kept"); return; }
     s_server->sendHeader("Cache-Control", "no-store");
     s_server->setContentLength(len);
     s_server->send(200, "text/plain; charset=utf-8", "");

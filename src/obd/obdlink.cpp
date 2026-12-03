@@ -64,30 +64,58 @@ portMUX_TYPE s_inboxMux = portMUX_INITIALIZER_UNLOCKED;
 bool s_late = false;                               // the last ask timed out: its reply may still come
 fueleco::Trip s_trip;                              // the whole power-on (one drive), ask task only
 
+// s_sayLock guards say()'s one line buffer (static: no ~400 B frame on the 6 KB link and ask
+// stacks) and, on the black deck, the book. Its own mutex, so a slow page never holds s_lock.
+SemaphoreHandle_t s_sayLock = nullptr;
 #ifndef OBD_DECK
-// The "[obd]" lines kept in RAM for GET /obdlog (the black deck, util/car/obdlog): read over WiFi
-// in the garage, no USB. In PSRAM (~20 KB; none when there is no PSRAM), its own mutex, so a slow
-// page never holds s_lock. The OBD deck keeps none.
+// The OBD link's lines kept in RAM for GET /obdlog (the black deck, util/car/obdlog): read over
+// WiFi in the garage, no USB. In PSRAM (~20 KB; none when there is no PSRAM). The OBD deck keeps none.
 obdlog::Book* s_book = nullptr;
-SemaphoreHandle_t s_bookLock = nullptr;
 #endif
+
+// Where a line goes besides serial: a kept slot in the book (setup, replies, the supported list),
+// the book's ring only (routine: the rate line, connect attempts), or serial only (nearby BLE
+// devices' names and addresses, which have no place on a page).
+enum class To { Kept, Ring, SerialOnly };
+
+void vsay(To to, const char* fmt, va_list ap) __attribute__((format(printf, 2, 0)));
+void vsay(To to, const char* fmt, va_list ap) {
+    static char line[420];                         // the "supported:" line is up to 400
+    if (!s_sayLock) return;                        // before start(): nothing logs yet
+    xSemaphoreTake(s_sayLock, portMAX_DELAY);
+    vsnprintf(line, sizeof line, fmt, ap);
+    const size_t n = strlen(line);
+    Serial.printf("[obd] %s%s", line, n && line[n - 1] == '\n' ? "" : "\n");
+#ifndef OBD_DECK
+    if (s_book && to != To::SerialOnly)
+        s_book->add(line, millis(), to == To::Ring ? obdlog::Keep::Ring : obdlog::Keep::First);
+#else
+    (void)to;
+#endif
+    xSemaphoreGive(s_sayLock);
+}
 
 // Every "[obd]" line: serial, and the black deck's book. One line per call, '\n' added when missing.
 void say(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 void say(const char* fmt, ...) {
-    char line[obdlog::WIDTH + 40];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(line, sizeof line, fmt, ap);
+    vsay(To::Kept, fmt, ap);
     va_end(ap);
-    const size_t n = strlen(line);
-    Serial.printf("[obd] %s%s", line, n && line[n - 1] == '\n' ? "" : "\n");
-#ifndef OBD_DECK
-    if (s_book && xSemaphoreTake(s_bookLock, pdMS_TO_TICKS(50)) == pdTRUE) {
-        s_book->add(line, millis());
-        xSemaphoreGive(s_bookLock);
-    }
-#endif
+}
+void sayRing(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+void sayRing(const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    vsay(To::Ring, fmt, ap);
+    va_end(ap);
+}
+void saySerial(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+void saySerial(const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    vsay(To::SerialOnly, fmt, ap);
+    va_end(ap);
 }
 
 void setLink(Link l) {
@@ -260,7 +288,7 @@ bool findAdapter() {
         if (nm.empty() && !serial) continue;
         const bool light = lightMac(d->getAddress()) || obdpick::isLight(nm.c_str());
         if (light) continue;                       // never logged, never a candidate
-        say("seen \"%s\" %s %d dBm%s\n", nm.c_str(), d->getAddress().toString().c_str(),
+        saySerial("seen \"%s\" %s %d dBm%s\n", nm.c_str(), d->getAddress().toString().c_str(),
                       d->getRSSI(), serial ? " (serial service)" : "");
         strlcpy(names[n], nm.c_str(), sizeof names[n]);
         addrs[n] = d->getAddress();
@@ -281,7 +309,7 @@ bool findAdapter() {
 bool openLink() {
     if (!s_client) {
         if (NimBLEDevice::getCreatedClientCount() >= NIMBLE_MAX_CONNECTIONS) {
-            say("no BLE client left (%u in use)\n", static_cast<unsigned>(NimBLEDevice::getCreatedClientCount()));
+            sayRing("no BLE client left (%u in use)\n", static_cast<unsigned>(NimBLEDevice::getCreatedClientCount()));
             return false;
         }
         s_client = NimBLEDevice::createClient();
@@ -291,7 +319,7 @@ bool openLink() {
     s_tx = nullptr;
     watchdog::feed();                              // the connect: CONNECT_MS
     if (!s_client->connect(s_addr, true)) {
-        say("%s: connect failed\n", s_name);
+        sayRing("%s: connect failed\n", s_name);
         return false;
     }
     watchdog::feed();                              // the discovery: up to the 30 s ATT timeout
@@ -304,7 +332,7 @@ bool openLink() {
             chars.push_back({uuid16(svc->getUUID()), uuid16(c->getUUID()), c->canWrite(), c->canWriteNoResponse(),
                              c->canNotify(), c->canIndicate(), group});
             refs.push_back(c);
-            say("gatt %s/%s%s%s%s%s\n", svc->getUUID().toString().c_str(),
+            sayRing("gatt %s/%s%s%s%s%s\n", svc->getUUID().toString().c_str(),
                           c->getUUID().toString().c_str(), c->canWrite() ? " w" : "",
                           c->canWriteNoResponse() ? " wn" : "", c->canNotify() ? " n" : "",
                           c->canIndicate() ? " i" : "");
@@ -535,7 +563,7 @@ void session() {
     s_view.fuelAtMs = 0;
     xSemaphoreGive(s_lock);
     if (!setup()) {
-        say("%s: no answer to the setup\n", s_name);
+        sayRing("%s: no answer to the setup\n", s_name);
         return;
     }
     s_ready.store(true);
@@ -610,7 +638,7 @@ void session() {
         rate.add(p, r, gotAt - askedAt, gotAt);
         if (rate.due(gotAt)) {
             rate.line(rateLine, sizeof rateLine, gotAt);
-            say("rate %s\n", rateLine);
+            sayRing("rate %s\n", rateLine);
         }
         if (!scanned && l == Link::Live) {         // once
             scanned = true;
@@ -651,7 +679,7 @@ void tick(uint32_t nowMs) {
         const bool wasReady = s_ready.exchange(false);
         closeLink();
         s_conn.store(DOWN);
-        say("%s: disconnected\n", s_name);
+        sayRing("%s: disconnected\n", s_name);
         if (!wasReady) failedFromScan(obdpick::Failure::Setup);   // connected, never answered as an ELM327
         if (wasReady) {                            // a working adapter dropped: back at once
             waitMs = WAIT_MIN_MS;
@@ -667,7 +695,7 @@ void tick(uint32_t nowMs) {
     s_fromScan = false;                            // the remembered adapter is never skipped
     if (remembered()) {
         setLink(Link::Connecting);
-        say("connecting to %s %s (remembered)\n", s_name, s_addr.toString().c_str());
+        sayRing("connecting to %s %s (remembered)\n", s_name, s_addr.toString().c_str());
         up = openLink();
         if (!up) closeLink();
     }
@@ -677,7 +705,7 @@ void tick(uint32_t nowMs) {
         if (findAdapter()) {
             s_fromScan = true;
             setLink(Link::Connecting);
-            say("connecting to %s %s\n", s_name, s_addr.toString().c_str());
+            sayRing("connecting to %s %s\n", s_name, s_addr.toString().c_str());
             up = openLink();
             if (!up) {
                 closeLink();
@@ -691,7 +719,7 @@ void tick(uint32_t nowMs) {
     }
     setLink(Link::Off);
     nextMs = millis() + waitMs;
-    say("no adapter: next try in %u s\n", static_cast<unsigned>(waitMs / 1000));
+    sayRing("no adapter: next try in %u s\n", static_cast<unsigned>(waitMs / 1000));
     waitMs = waitMs * 2 > WAIT_MAX_MS ? WAIT_MAX_MS : waitMs * 2;
 }
 
@@ -707,9 +735,10 @@ void linkTask(void*) {
 
 void start() {
     s_lock = xSemaphoreCreateMutex();
+    s_sayLock = xSemaphoreCreateMutex();
 #ifndef OBD_DECK
-    s_bookLock = xSemaphoreCreateMutex();
-    if (void* m = heap_caps_malloc(sizeof(obdlog::Book), MALLOC_CAP_SPIRAM)) s_book = new (m) obdlog::Book();
+    if (s_sayLock)
+        if (void* m = heap_caps_malloc(sizeof(obdlog::Book), MALLOC_CAP_SPIRAM)) s_book = new (m) obdlog::Book();
 #endif
     s_view.link = Link::Off;
     s_view.stored = s_view.pending = -1;
@@ -767,9 +796,9 @@ size_t logDump(char* out, size_t n) {
     if (n) out[0] = '\0';
 #ifndef OBD_DECK
     if (!s_book || !n) return 0;
-    xSemaphoreTake(s_bookLock, portMAX_DELAY);
+    xSemaphoreTake(s_sayLock, portMAX_DELAY);
     const size_t len = s_book->dump(out, n);
-    xSemaphoreGive(s_bookLock);
+    xSemaphoreGive(s_sayLock);
     return len;
 #else
     return 0;

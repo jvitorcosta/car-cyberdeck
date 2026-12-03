@@ -73,6 +73,29 @@ void test_null_line_is_ignored() {
     TEST_ASSERT_EQUAL_STRING("(no [obd] lines yet)\n", dump(b).c_str());
 }
 
+void test_routine_lines_never_take_the_first_slots() {
+    obdlog::Book b;
+    for (int i = 0; i < obdlog::FIRST * 3; ++i) b.add("rate 10.0s 59 req", 0, obdlog::Keep::Ring);
+    b.add("0100 -> \"41 00 BE 3F A8 13\"", 300000);   // after minutes of rate lines: still kept
+    for (int i = 0; i < obdlog::RECENT * 3; ++i) b.add("rate 10.0s 59 req", 400000, obdlog::Keep::Ring);
+    const std::string d = dump(b);
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, d.find("300.0 0100 -> "));
+    TEST_ASSERT_EQUAL_STRING("300.0 0100 -> \"41 00 BE 3F A8 13\"\n", d.substr(0, d.find('\n') + 1).c_str());
+}
+
+void test_first_slots_full_spill_into_the_ring() {
+    obdlog::Book b;
+    char line[32];
+    for (int i = 0; i < obdlog::FIRST + 2; ++i) {
+        snprintf(line, sizeof line, "key %d", i);
+        b.add(line, 0);
+    }
+    const std::string d = dump(b);
+    snprintf(line, sizeof line, "0.0 key %d\n", obdlog::FIRST + 1);
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, d.find(line));
+    TEST_ASSERT_EQUAL(std::string::npos, d.find("..."));             // nothing lost yet
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_empty_book_says_so);
@@ -81,5 +104,7 @@ int main() {
     RUN_TEST(test_the_first_lines_since_boot_stay_when_later_ones_wrap);
     RUN_TEST(test_dump_never_overflows_a_small_buffer);
     RUN_TEST(test_null_line_is_ignored);
+    RUN_TEST(test_routine_lines_never_take_the_first_slots);
+    RUN_TEST(test_first_slots_full_spill_into_the_ring);
     return UNITY_END();
 }
