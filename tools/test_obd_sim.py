@@ -116,8 +116,10 @@ def test_fuel_level_reply_decodes_in_the_deck_format():
     got = answer("227029", {"fuel": 21.43})
     lines = got.split(chr(13))
     assert lines[0] == "013"
-    assert lines[1].startswith("0: 62 70 29")
-    data = [int(x, 16) for line in lines[1:] for x in line.split(": ", 1)[1].split()]
+    assert lines[1].startswith("0:627029")   # ATS0, as the City prints it: no spaces
+    assert [line[:2] for line in lines[1:]] == ["0:", "1:", "2:"]
+    assert [len(line) - 2 for line in lines[1:]] == [12, 14, 8]   # 6 + 7 + 4 bytes: frames run full but the last
+    data = [int(line[i:i + 2], 16) for line in lines[1:] for i in range(2, len(line), 2)]
     assert data[:3] == [0x62, 0x70, 0x29]
     assert (data[3 + 12] * 256 + data[3 + 13]) / 100.0 == 21.43
     assert answer("227029", {"silent": True}) is None
