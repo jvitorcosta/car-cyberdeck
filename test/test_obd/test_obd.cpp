@@ -185,6 +185,15 @@ void test_extended_coolant_and_intake() {
     TEST_ASSERT_EQUAL_STRING("0168\r", obd::request(Pid::IntakeX));
 }
 
+// The City's real 0168 answer (2026-12-03, Vgate, ATDPN A7): 9 bytes, so ISO-TP splits it in two
+// frames the ELM prints as "0:" / "1:" lines. Intake = 0x5E - 40 = 54 C.
+void test_intake_in_two_frames() {
+    float v = 0;
+    TEST_ASSERT_EQUAL(Reply::Ok, obd::parse(Pid::IntakeX, "009\r0:4168035E6000\r1:00000055555555\r\r", &v));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 54.0f, v);
+    TEST_ASSERT_EQUAL(Reply::Error, obd::parse(Pid::IntakeX, "009\r0:41680\r", &v));   // cut off
+}
+
 void test_allowed_codes_requests_only() {
     TEST_ASSERT_TRUE(obd::allowed("03\r"));
     TEST_ASSERT_TRUE(obd::allowed("07\r"));
@@ -309,6 +318,7 @@ void test_markers_are_anchored() {
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_extended_coolant_and_intake);
+    RUN_TEST(test_intake_in_two_frames);
     RUN_TEST(test_supported_bitmap_from_every_ecu);
     RUN_TEST(test_new_pids_formulas);
     RUN_TEST(test_supported_bitmap);
