@@ -476,7 +476,7 @@ greeting and the logo with no wait; without a card, the built-in chime alone.
   - `lights/` (the LED domain, both decks): hue, ledintro, ledlook, musiclights, tripclock
   - `car/` (the car: OBD link, health, trip and fuel books, the gauge screens' logic, speed cameras;
     the OBD deck and the black deck):
-    - OBD link and plan: obd, obdble, obdpick, obdplan, obdwire
+    - OBD link and plan: obd, obdble, obdpick, obdplan, obdstats, obdwire
     - health, trips, fuel: carhealth, carwire, fuelbook, fueleco, healthview, tripbook, triplog, tripsum,
       drivelog
     - gauge screens: gaugehud, streetface (CITY DATALINK), sukihud, sprint (Suki), sukiride (Ride),
