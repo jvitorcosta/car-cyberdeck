@@ -704,7 +704,7 @@ void tick(uint32_t nowMs) {
     s_fromScan = false;                            // the remembered adapter is never skipped
     if (remembered()) {
         setLink(Link::Connecting);
-        sayRing("connecting to %s %s (remembered)\n", s_name, s_addr.toString().c_str());
+        saySerial("connecting to %s %s (remembered)\n", s_name, s_addr.toString().c_str());
         up = openLink();
         if (!up) closeLink();
     }
@@ -714,7 +714,7 @@ void tick(uint32_t nowMs) {
         if (findAdapter()) {
             s_fromScan = true;
             setLink(Link::Connecting);
-            sayRing("connecting to %s %s\n", s_name, s_addr.toString().c_str());
+            saySerial("connecting to %s %s\n", s_name, s_addr.toString().c_str());
             up = openLink();
             if (!up) {
                 closeLink();

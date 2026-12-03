@@ -6,7 +6,8 @@
 // boot (the adapter setup, ATDPN, the supported-PID list, the fuel-level reply: the ones that say
 // what the car answers) and the RECENT ones in a ring; "... N lines not kept" marks the gap.
 // Routine lines (the rate line, BLE connect attempts) go to the ring only, so minutes of them
-// never push a late key line (a reconnect's setup, a first NO DATA) out of the kept slots.
+// never push a late key line (a reconnect's setup, a first NO DATA) out of the kept slots. A key
+// line whose text is kept already (the same reply on every reconnect) goes to the ring too.
 // Read-only by design: it only stores text the link already printed. No heap, no locking (the
 // caller serialises). PURE, host-tested.
 namespace obdlog {

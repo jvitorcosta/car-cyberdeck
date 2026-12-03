@@ -96,6 +96,20 @@ void test_first_slots_full_spill_into_the_ring() {
     TEST_ASSERT_EQUAL(std::string::npos, d.find("..."));             // nothing lost yet
 }
 
+void test_a_repeat_of_a_kept_line_goes_to_the_ring() {
+    obdlog::Book b;
+    for (int link = 0; link < obdlog::FIRST * 2; ++link) {   // many reconnects, the same replies
+        b.add("connected Vgate", 0);
+        b.add("0100 -> \"(timeout)\"\n", 0);
+    }
+    b.add("22 7029 -> \"62 70 29 2A\"", 900000);           // a new key line, late
+    for (int i = 0; i < obdlog::RECENT * 3; ++i) b.add("rate 10.0s 59 req", 999000, obdlog::Keep::Ring);
+    const std::string d = dump(b);
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, d.find("900.0 22 7029 -> "));
+    TEST_ASSERT_EQUAL_STRING("0.0 connected Vgate\n0.0 0100 -> \"(timeout)\"\n900.0 22 7029 -> \"62 70 29 2A\"\n",
+                             d.substr(0, d.find("...")).c_str());
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_empty_book_says_so);
@@ -106,5 +120,6 @@ int main() {
     RUN_TEST(test_null_line_is_ignored);
     RUN_TEST(test_routine_lines_never_take_the_first_slots);
     RUN_TEST(test_first_slots_full_spill_into_the_ring);
+    RUN_TEST(test_a_repeat_of_a_kept_line_goes_to_the_ring);
     return UNITY_END();
 }

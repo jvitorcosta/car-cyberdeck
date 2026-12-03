@@ -14,8 +14,14 @@ void Book::put(Line& l, const char* text, uint32_t ms) {
 
 void Book::add(const char* line, uint32_t nowMs, Keep keep) {
     if (!line) return;
-    if (keep == Keep::First && firstUsed_ < static_cast<uint32_t>(FIRST)) put(first_[firstUsed_++], line, nowMs);
-    else put(recent_[ringTotal_++ % RECENT], line, nowMs);
+    if (keep == Keep::First && firstUsed_ < static_cast<uint32_t>(FIRST)) {
+        Line& slot = first_[firstUsed_];           // the free slot doubles as the scratch copy (no stack)
+        put(slot, line, nowMs);
+        bool repeat = false;                       // the same text kept already (a reconnect's replies)
+        for (uint32_t i = 0; i < firstUsed_ && !repeat; ++i) repeat = strcmp(first_[i].text, slot.text) == 0;
+        if (!repeat) { ++firstUsed_; return; }
+    }
+    put(recent_[ringTotal_++ % RECENT], line, nowMs);
 }
 
 size_t Book::dump(char* out, size_t n) const {
