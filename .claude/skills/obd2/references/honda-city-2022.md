@@ -53,7 +53,7 @@ Several replies are long (multi-frame; OBDb marks some "force flow control": `fc
 
 | Signal | ECU / request | Decode | Confidence for the 2022 City |
 |---|---|---|---|
-| **Fuel level, litres** | DA60 (meter) `22 7029` | bytes 12-13 (16-bit) / 100 | **HIGH-MEDIUM**: captured on City 2014 and 2023 and Civic / Fit / HR-V; OBDb leaves 2015-2022 unconfirmed. The best fix for the missing PID 2F. |
+| **Fuel level, litres** | DA60 (meter) `22 7029` | bytes 12-13 (16-bit) / 100 | **VERIFIED on this car (2026-12-03)**: a 57-byte reply over the Vgate, bytes 12-13 after `62 70 29` = `08 C0` = 22.40 L while the dash showed 5 of 10 segments (51 % of 44 L). ATS0 prints it with no spaces. |
 | Odometer, km | DA60 `22 7022` | bytes 6-8 (24-bit) | MEDIUM (City 2023) |
 | Odometer + run time | DA10 (engine) `22 2660` (fcm1) | bytes 43-45 km, 46-47 s | MEDIUM (City 2023) |
 | Outside air temp | DA60 `22 7028` (fcm1) | 12-bit signed at bit 132 | MEDIUM (City 2023); PID 46 already gives ambient |

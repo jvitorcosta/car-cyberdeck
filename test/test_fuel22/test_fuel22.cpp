@@ -67,6 +67,19 @@ void test_parse_a_multi_frame_reply() {
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 21.0f, l);   // 0x0834 = 2100 at body bytes 12-13
 }
 
+// The City's real reply (2026-12-03, Vgate, ATS0 so no spaces): the dash showed 5 of 10 segments,
+// and 08 C0 = 22.40 L is 51 % of the 44 L tank.
+void test_parse_the_citys_reply_without_spaces() {
+    float l = -1.0f;
+    TEST_ASSERT_TRUE(fuel22::parse("039\n0:6270298FFC00\n1:00000002000000\n2:086708C0085B08\n"
+                                   "3:64003200000000\n4:00000000000000\n5:00000000000000\n"
+                                   "6:00000000000000\n7:00000000000000\n8:00005555555555\n\n", &l));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 22.40f, l);
+    l = -1.0f;
+    TEST_ASSERT_FALSE(fuel22::parse("039\n0:6270298FFC00\n1:00000002000000\n2:0867\n", &l));   // cut off
+    TEST_ASSERT_FALSE(fuel22::parse("039\n0:6270298FFC00\n1:0000000200000\n2:086708C0085B08\n", &l));   // odd digits
+}
+
 void test_parse_ignores_what_ask_adds() {
     // ask() hands back '\n' lines; the adapter may say SEARCHING... first, and two ECUs may answer
     const char* searching = "SEARCHING...\n013\n0: 62 70 29 11 11 11\n1: 11 11 11 11 11 11 11\n2: 11 11 08 34 11 11\n";
@@ -162,6 +175,7 @@ int main() {
     RUN_TEST(test_protocol_29);
     RUN_TEST(test_parse_a_single_frame_style_reply);
     RUN_TEST(test_parse_a_multi_frame_reply);
+    RUN_TEST(test_parse_the_citys_reply_without_spaces);
     RUN_TEST(test_parse_ignores_what_ask_adds);
     RUN_TEST(test_parse_refuses_what_is_not_a_level);
     RUN_TEST(test_a_level_is_fresh_for_five_minutes);

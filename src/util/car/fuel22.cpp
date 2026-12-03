@@ -9,7 +9,8 @@ bool isHex(char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; }
 int hexVal(char c) { return c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10; }
 
 // The reply's hex bytes into out (at most n): per line, an "N:" multi-frame prefix is dropped and a line
-// that is only a 3-digit length is skipped; anything that isn't a two-digit hex token is ignored.
+// that is only a 3-digit length is skipped. A line of bare hex (ATS0, the deck's setup) is read in pairs,
+// -1 for an odd digit; a spaced line keeps only its two-digit hex tokens.
 int bytesOf(const char* raw, uint8_t* out, int n) {
     int count = 0;
     const char* p = raw;
@@ -28,6 +29,20 @@ int bytesOf(const char* raw, uint8_t* out, int n) {
             while (u < end && isHex(*u)) { ++digits; ++u; }
             while (u < end && (*u == ' ' || *u == '\r')) ++u;
             if (digits == 3 && u == end) { p = eol ? eol + 1 : end; continue; }   // the length line
+        }
+        const char* last = end;                 // ATS0 (the deck's setup): "6270298FFC00", no spaces
+        while (last > s && (last[-1] == ' ' || last[-1] == '\r')) --last;
+        bool spaced = false, allHex = last > s;
+        for (const char* c = s; c < last; ++c) {
+            spaced = spaced || *c == ' ';
+            allHex = allHex && (isHex(*c) || *c == ' ');
+        }
+        if (!spaced && allHex) {
+            if ((last - s) % 2) return -1;      // an odd digit: a cut or garbled frame, not a level
+            for (; s + 1 < last && count < n; s += 2)
+                out[count++] = static_cast<uint8_t>(hexVal(s[0]) * 16 + hexVal(s[1]));
+            p = eol ? eol + 1 : end;
+            continue;
         }
         while (s < end && count < n) {
             while (s < end && (*s == ' ' || *s == '\r')) ++s;
