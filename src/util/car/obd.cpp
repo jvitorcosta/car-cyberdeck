@@ -128,10 +128,6 @@ Reply battery(const char* raw, float* out) {
 }
 }
 
-namespace {
-bool lineHex(const char* s, size_t len, char* buf, size_t cap, size_t* n, bool* framed);
-}
-
 const char* request(Pid p) { return (int)p < (int)Pid::COUNT ? DEFS[(int)p].cmd : "ATRV\r"; }
 
 Reply parse(Pid p, const char* raw, float* value) {
@@ -163,22 +159,12 @@ Reply parse(Pid p, const char* raw, float* value) {
         *value = v;
         return Reply::Ok;
     }
-    // A reply longer than one CAN frame (the City's 0168 is 9 bytes) comes as "0:" / "1:" lines:
-    // join them and read the whole.
-    char mf[96];
-    size_t mfn = 0;
-    mf[0] = '\0';
-    anyLine(raw, [&](const char* line, size_t len) {
-        char h[48];
-        size_t n = 0;
-        bool framed = false;
-        if (lineHex(line, len, h, sizeof h, &n, &framed) && framed && mfn + n < sizeof mf) {
-            memcpy(mf + mfn, h, n + 1);
-            mfn += n;
-        }
-        return false;
-    });
-    if (mfn && fromLine(mf, mfn, p, &v)) {
+    // A reply longer than one CAN frame (the City's 0168 is 9 bytes) comes as "0:" / "1:" lines.
+    // Every value here is 1-2 bytes, inside frame 0's 6: read each ECU's "0:" line on its own,
+    // never joined to the next (a cut frame 0 must stay NAN, not take frame 1's bytes).
+    if (anyLine(raw, [&](const char* line, size_t len) {
+            return len > 2 && line[0] == '0' && line[1] == ':' && fromLine(line + 2, len - 2, p, &v);
+        })) {
         *value = v;
         return Reply::Ok;
     }

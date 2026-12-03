@@ -192,6 +192,14 @@ void test_intake_in_two_frames() {
     TEST_ASSERT_EQUAL(Reply::Ok, obd::parse(Pid::IntakeX, "009\r0:4168035E6000\r1:00000055555555\r\r", &v));
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 54.0f, v);
     TEST_ASSERT_EQUAL(Reply::Error, obd::parse(Pid::IntakeX, "009\r0:41680\r", &v));   // cut off
+    // A cut frame 0 is never completed by frame 1's bytes (a wrong number, not NAN).
+    TEST_ASSERT_EQUAL(Reply::Error, obd::parse(Pid::IntakeX, "009\r0:4168\r1:015E0000555555\r", &v));
+    // A stray frame 1 whose data looks like a reply is not read.
+    TEST_ASSERT_EQUAL(Reply::Error, obd::parse(Pid::IntakeX, "1:4168015E000055\r", &v));
+    // Two ECUs: the first has no sensor (A bit 0 clear), the second's reading is used.
+    TEST_ASSERT_EQUAL(Reply::Ok, obd::parse(Pid::IntakeX,
+        "009\r0:4168005E6000\r1:00000055555555\r009\r0:416801476000\r1:00000055555555\r", &v));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 31.0f, v);
 }
 
 void test_allowed_codes_requests_only() {
