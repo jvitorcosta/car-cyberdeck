@@ -27,6 +27,7 @@ static obdwire::Live city() {
     l.load = 34;
     l.kml = 11.4f;
     l.tripKm = 8.4f;
+    l.tripKmL = 12.3f;
     l.tripS = 1080;
     l.rangeKm = 365;
     l.fuelL = 33.8f;
@@ -49,7 +50,7 @@ void test_the_values_read_as_text() {
     TEST_ASSERT_EQUAL_STRING("89\xB0", s.cell[COOL].val);
     TEST_ASSERT_EQUAL_STRING("34\xB0", s.cell[INTAKE].val);
     TEST_ASSERT_EQUAL_STRING("12.6V", s.cell[BATT].val);
-    TEST_ASSERT_EQUAL_STRING("11.4", s.cell[KMPL].val);   // the instant km/l, not the trip's average
+    TEST_ASSERT_EQUAL_STRING("12.3", s.cell[KMPL].val);   // the trip's average since ignition, not the instant 11.4
     TEST_ASSERT_EQUAL_STRING("77%", s.cell[FUEL].val);    // 33.8 of 44 L
     TEST_ASSERT_EQUAL_STRING("365", s.cell[RANGE].val);
     TEST_ASSERT_EQUAL_STRING("19", s.thr);
@@ -180,7 +181,7 @@ void test_without_the_link_the_banner_and_the_dashes() {
     TEST_ASSERT_EQUAL_STRING("--", s.rpm);
     TEST_ASSERT_EQUAL_STRING("--", s.cell[COOL].val);
     TEST_ASSERT_EQUAL_STRING("--", s.cell[INTAKE].val);
-    TEST_ASSERT_EQUAL_STRING("--", s.cell[KMPL].val);
+    TEST_ASSERT_EQUAL_STRING("12.3", s.cell[KMPL].val);   // the trip's average stays, like the trip
     TEST_ASSERT_EQUAL_STRING("--", s.thr);
     TEST_ASSERT_EQUAL_INT(0, s.revLit);
     TEST_ASSERT_EQUAL_STRING("12.6V", s.cell[BATT].val);   // the adapter's own reading stays
@@ -202,12 +203,26 @@ void test_the_time_shows_a_dash_before_the_engine_ever_ran() {
     TEST_ASSERT_EQUAL_STRING("0:10", made(l).time);
 }
 
-void test_standing_still_has_no_km_per_l() {
+// KM/L is the trip's average (km / litres since the deck powered on with the car), shown from 0.5 km on:
+// idling before the first metres would read 0.0. Standing still or losing the link keeps it, like the trip.
+void test_km_per_l_is_the_trip_average() {
     obdwire::Live l = city();
     l.kmh = 0;
-    l.kml = NAN;
-    TEST_ASSERT_EQUAL_STRING("--", made(l).cell[KMPL].val);
+    l.kml = NAN;                                            // standing still: no instant figure
+    TEST_ASSERT_EQUAL_STRING("12.3", made(l).cell[KMPL].val);
     TEST_ASSERT_EQUAL_STRING("  0", made(l).speed);
+    l.tripKm = 0.49f;
+    TEST_ASSERT_EQUAL_STRING("--", made(l).cell[KMPL].val);
+    l.tripKm = 0.5f;
+    TEST_ASSERT_EQUAL_STRING("12.3", made(l).cell[KMPL].val);
+    l.tripKm = NAN;
+    TEST_ASSERT_EQUAL_STRING("--", made(l).cell[KMPL].val);
+    l.tripKm = 8.4f;
+    l.tripKmL = NAN;                                        // no fuel counted yet
+    TEST_ASSERT_EQUAL_STRING("--", made(l).cell[KMPL].val);
+    l = city();
+    l.link = obdplan::Link::Off;                            // the link dropped: the trip's average stays
+    TEST_ASSERT_EQUAL_STRING("12.3", made(l).cell[KMPL].val);
 }
 
 void test_the_pill_is_for_chk_and_demo() {
@@ -323,7 +338,7 @@ int main() {
     RUN_TEST(test_an_alert_fills_its_box_and_the_banner_says_it);
     RUN_TEST(test_without_the_link_the_banner_and_the_dashes);
     RUN_TEST(test_the_time_shows_a_dash_before_the_engine_ever_ran);
-    RUN_TEST(test_standing_still_has_no_km_per_l);
+    RUN_TEST(test_km_per_l_is_the_trip_average);
     RUN_TEST(test_the_pill_is_for_chk_and_demo);
     RUN_TEST(test_a_key_changes_only_with_what_its_region_draws);
     RUN_TEST(test_the_regions_fit_the_screen_and_do_not_overlap);

@@ -315,7 +315,7 @@ void scene(const obdwire::Live& l, const Trace& t, bool coolBad, bool battBad, u
         s.rpmPeak = (uint8_t)rpmPills(peak);
     }
     s.gear = (uint8_t)(s.live ? gearEst(l.rpm, l.kmh) : 0);
-    chip(s.chip[0], "KM/L", s.live ? l.kml : NAN, 1, "");
+    chip(s.chip[0], "KM/L", obdwire::shownTripKmL(l), 1, "");   // the trip's average since ignition, like the trip
     chip(s.chip[1], "IAT", s.live ? l.intakeC : NAN, 0, "C");
     chip(s.chip[2], "TRIP", l.tripKm, 1, "KM");   // the trip stays shown without the link
     ribbon(s.rib[0], "THR", l.throttle, s.live, 0, "%", thrFrac(l.throttle), thrZone, 0, 100, false);

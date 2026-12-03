@@ -96,7 +96,7 @@ void scene(const obdwire::Live& l, bool coolBad, bool battBad, int storedCodes, 
     fill(&s.cell[COOL], "COOL", live ? l.coolC : nan, 0, "\xB0", live && coolBad);
     fill(&s.cell[INTAKE], "INTAKE", live ? l.intakeC : nan, 0, "\xB0", false);
     fill(&s.cell[BATT], "BATT", l.volts, 1, "V", live && battBad);
-    fill(&s.cell[KMPL], "KM/L", live ? l.kml : nan, 1, "", false);   // the instant one: "--" standing still
+    fill(&s.cell[KMPL], "KM/L", obdwire::shownTripKmL(l), 1, "", false);   // the trip's average since ignition
     fill(&s.cell[FUEL], "FUEL", nan, 0, "", false);
     if (live) fuelText(l.fuelL, s.cell[FUEL].val, sizeof s.cell[FUEL].val);
     fill(&s.cell[RANGE], "RANGE", nan, 0, "", false);
