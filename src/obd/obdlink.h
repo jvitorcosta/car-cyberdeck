@@ -44,6 +44,9 @@ float fresh(const View& v, obd::Pid p, uint32_t nowMs);
 // one "<request> -> <reply>" line each (drivelog::appendRaw). Copies them into out and returns the
 // link-up's number, 0 before the first (and always on the black deck).
 uint32_t linkupRaw(char* out, size_t n);
+// The "[obd]" lines since boot (black deck only, util/car/obdlog: the first ones and the latest),
+// one "<uptime s> <line>" per line, for GET /obdlog. Returns the length; 0 on the OBD deck.
+size_t logDump(char* out, size_t n);
 // The tasks' least stack to spare, for [mem] (0 before start).
 unsigned linkStackLeft();
 unsigned askStackLeft();

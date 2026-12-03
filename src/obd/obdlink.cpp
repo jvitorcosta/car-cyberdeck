@@ -3,8 +3,11 @@
 #include <Preferences.h>
 #include <atomic>
 #include <cmath>
+#include <cstdarg>
 #include <cstring>
+#include <new>
 #include <string>
+#include <esp_heap_caps.h>
 #include <vector>
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wshadow"            // NimBLE 2's headers; src/ builds with -Werror
@@ -18,6 +21,7 @@
 #include "../util/car/fuel22.h"
 #include "../util/car/drivelog.h"
 #include "../util/car/obdble.h"
+#include "../util/car/obdlog.h"
 #include "../util/car/obdpick.h"
 #include "../util/car/obdstats.h"
 #include "../util/car/obdwire.h"
@@ -59,6 +63,32 @@ obdble::Inbox s_inbox;                             // replies, filled by notific
 portMUX_TYPE s_inboxMux = portMUX_INITIALIZER_UNLOCKED;
 bool s_late = false;                               // the last ask timed out: its reply may still come
 fueleco::Trip s_trip;                              // the whole power-on (one drive), ask task only
+
+#ifndef OBD_DECK
+// The "[obd]" lines kept in RAM for GET /obdlog (the black deck, util/car/obdlog): read over WiFi
+// in the garage, no USB. In PSRAM (~20 KB; none when there is no PSRAM), its own mutex, so a slow
+// page never holds s_lock. The OBD deck keeps none.
+obdlog::Book* s_book = nullptr;
+SemaphoreHandle_t s_bookLock = nullptr;
+#endif
+
+// Every "[obd]" line: serial, and the black deck's book. One line per call, '\n' added when missing.
+void say(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+void say(const char* fmt, ...) {
+    char line[obdlog::WIDTH + 40];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    const size_t n = strlen(line);
+    Serial.printf("[obd] %s%s", line, n && line[n - 1] == '\n' ? "" : "\n");
+#ifndef OBD_DECK
+    if (s_book && xSemaphoreTake(s_bookLock, pdMS_TO_TICKS(50)) == pdTRUE) {
+        s_book->add(line, millis());
+        xSemaphoreGive(s_bookLock);
+    }
+#endif
+}
 
 void setLink(Link l) {
     xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -127,7 +157,7 @@ bool linkUp() { return s_conn.load() == UP && s_client && s_client->isConnected(
 // adapter's own setup can ever reach the car.
 bool send(const char* cmd) {
     if (!obd::allowed(cmd)) {
-        Serial.printf("[obd] BLOCKED %.*s\n", (int)strcspn(cmd ? cmd : "", "\r"), cmd ? cmd : "");
+        say("BLOCKED %.*s\n", (int)strcspn(cmd ? cmd : "", "\r"), cmd ? cmd : "");
         return false;
     }
     return s_tx->writeValue(reinterpret_cast<const uint8_t*>(cmd), strlen(cmd), s_txResponse);
@@ -140,7 +170,7 @@ void logRaw(const char* what, const char* raw, size_t max = 80) {
     size_t i = 0;
     for (; raw[i] && i < max; ++i) line[i] = raw[i] == '\n' ? '|' : raw[i];
     line[i] = '\0';
-    Serial.printf("[obd] %.*s -> \"%s\"\n", (int)strcspn(what, "\r"), what, line);
+    say("%.*s -> \"%s\"\n", (int)strcspn(what, "\r"), what, line);
 }
 
 // Sends cmd and reads up to the '>' prompt (or the timeout) into out, '\r' as '\n'. False when
@@ -204,7 +234,7 @@ char s_advName[32] = "";                           // the scanned device's adver
 void failedFromScan(obdpick::Failure f) {
     if (!s_fromScan || !obdpick::skipAfter(s_advName, f)) return;
     s_failed.failed(static_cast<uint64_t>(s_addr), millis());
-    Serial.printf("[obd] %s skipped for %u min\n", s_name, static_cast<unsigned>(obdpick::SKIP_MS / 60000));
+    say("%s skipped for %u min\n", s_name, static_cast<unsigned>(obdpick::SKIP_MS / 60000));
 }
 
 // A 4 s active scan (names often come in the scan response); logs every named or serial-service
@@ -230,7 +260,7 @@ bool findAdapter() {
         if (nm.empty() && !serial) continue;
         const bool light = lightMac(d->getAddress()) || obdpick::isLight(nm.c_str());
         if (light) continue;                       // never logged, never a candidate
-        Serial.printf("[obd] seen \"%s\" %s %d dBm%s\n", nm.c_str(), d->getAddress().toString().c_str(),
+        say("seen \"%s\" %s %d dBm%s\n", nm.c_str(), d->getAddress().toString().c_str(),
                       d->getRSSI(), serial ? " (serial service)" : "");
         strlcpy(names[n], nm.c_str(), sizeof names[n]);
         addrs[n] = d->getAddress();
@@ -251,7 +281,7 @@ bool findAdapter() {
 bool openLink() {
     if (!s_client) {
         if (NimBLEDevice::getCreatedClientCount() >= NIMBLE_MAX_CONNECTIONS) {
-            Serial.printf("[obd] no BLE client left (%u in use)\n", static_cast<unsigned>(NimBLEDevice::getCreatedClientCount()));
+            say("no BLE client left (%u in use)\n", static_cast<unsigned>(NimBLEDevice::getCreatedClientCount()));
             return false;
         }
         s_client = NimBLEDevice::createClient();
@@ -261,7 +291,7 @@ bool openLink() {
     s_tx = nullptr;
     watchdog::feed();                              // the connect: CONNECT_MS
     if (!s_client->connect(s_addr, true)) {
-        Serial.printf("[obd] %s: connect failed\n", s_name);
+        say("%s: connect failed\n", s_name);
         return false;
     }
     watchdog::feed();                              // the discovery: up to the 30 s ATT timeout
@@ -274,7 +304,7 @@ bool openLink() {
             chars.push_back({uuid16(svc->getUUID()), uuid16(c->getUUID()), c->canWrite(), c->canWriteNoResponse(),
                              c->canNotify(), c->canIndicate(), group});
             refs.push_back(c);
-            Serial.printf("[obd] gatt %s/%s%s%s%s%s\n", svc->getUUID().toString().c_str(),
+            say("gatt %s/%s%s%s%s%s\n", svc->getUUID().toString().c_str(),
                           c->getUUID().toString().c_str(), c->canWrite() ? " w" : "",
                           c->canWriteNoResponse() ? " wn" : "", c->canNotify() ? " n" : "",
                           c->canIndicate() ? " i" : "");
@@ -282,12 +312,12 @@ bool openLink() {
     }
     const obdble::Pick pk = obdble::pick(chars.data(), static_cast<int>(chars.size()));
     if (pk.write < 0 || pk.notify < 0) {
-        Serial.printf("[obd] %s: no serial service\n", s_name);
+        say("%s: no serial service\n", s_name);
         return false;
     }
     NimBLERemoteCharacteristic* rx = refs[static_cast<size_t>(pk.notify)];
     if (!rx->subscribe(rx->canNotify(), onNotify)) {
-        Serial.printf("[obd] %s: subscribe failed\n", s_name);
+        say("%s: subscribe failed\n", s_name);
         return false;
     }
     s_tx = refs[static_cast<size_t>(pk.write)];
@@ -415,7 +445,7 @@ bool supportScan(uint32_t bits[4]) {
         if (pid % 0x20 && obd::isSupported(bits, static_cast<uint8_t>(pid)))
             len += static_cast<size_t>(snprintf(line + len, sizeof line - len, " %02X", pid));
     line[len] = '\0';
-    Serial.printf("[obd] supported:%s\n", line);
+    say("supported:%s\n", line);
     return true;
 }
 
@@ -426,7 +456,7 @@ void logCodes(const char* what, const char (*codes)[6], int n) {
         strlcat(line, " ", sizeof line);
         strlcat(line, codes[i], sizeof line);
     }
-    Serial.printf("[obd] %s %d%s\n", what, n, line);
+    say("%s %d%s\n", what, n, line);
 }
 
 // 03 then 07, read-only. True when both answered: the view gets the counts and the codes.
@@ -480,7 +510,7 @@ bool readFuelLevel(fuel22::Plan& plan) {
     if (!back) watchdog::feed();
     if (!back) back = ask(fuel22::SET_DEFAULT, ack, sizeof ack, ASK_MS) && strstr(ack, "OK");
     if (!back) {
-        Serial.println("[obd] fuel level: could not put the header back");
+        say("fuel level: could not put the header back");
         return false;
     }
     plan.done(millis(), ok);
@@ -489,9 +519,9 @@ bool readFuelLevel(fuel22::Plan& plan) {
         s_view.fuelL = litres;
         s_view.fuelAtMs = millis();
         xSemaphoreGive(s_lock);
-        Serial.printf("[obd] fuel level %.2f L\n", static_cast<double>(litres));
+        say("fuel level %.2f L\n", static_cast<double>(litres));
     } else if (plan.off()) {
-        Serial.println("[obd] fuel level: no usable answer 3 times, not asked again this link");
+        say("fuel level: no usable answer 3 times, not asked again this link");
     }
     return true;
 }
@@ -505,12 +535,12 @@ void session() {
     s_view.fuelAtMs = 0;
     xSemaphoreGive(s_lock);
     if (!setup()) {
-        Serial.printf("[obd] %s: no answer to the setup\n", s_name);
+        say("%s: no answer to the setup\n", s_name);
         return;
     }
     s_ready.store(true);
     remember();
-    Serial.printf("[obd] connected %s\n", s_name);
+    say("connected %s\n", s_name);
     obdplan::Plan plan;
     obdplan::Health health;
     uint32_t bits[4];
@@ -518,11 +548,12 @@ void session() {
     // setSupported() either way: it also starts the codes' cadence (codesDue).
     bool scanned = supportScan(bits);
     if (!scanned) {
-        Serial.println("[obd] supported: unknown (asked again when the car answers)");
+        say("supported: unknown (asked again when the car answers)");
         for (uint32_t& b : bits) b = 0xFFFFFFFFu;
     }
     plan.setSupported(bits);
     bool first = true;                             // the first PID may say SEARCHING... for seconds
+    bool quietSaid[(int)Pid::COUNT] = {};          // NO DATA logged once per value per link
     fuel22::Plan fuelPlan;
     bool fuelStarted = false;                      // ATDPN asked once the car answers
     uint32_t batteryAt = millis(), codesRetryAt = millis();
@@ -569,20 +600,24 @@ void session() {
         float v = 0.0f;
         const obd::Reply r = got ? obd::parse(p, raw, &v) : obd::Reply::Error;
         if (r == obd::Reply::Error) logRaw(obd::request(p), got ? raw : "(timeout)");
+        else if (r == obd::Reply::NoData && !quietSaid[(int)p]) {   // what the car says it lacks
+            quietSaid[(int)p] = true;
+            logRaw(obd::request(p), raw);
+        }
         plan.done(p, r, millis());
         const Link l = health.reply(p, r);
         publish(p, r, v, l);
         rate.add(p, r, gotAt - askedAt, gotAt);
         if (rate.due(gotAt)) {
             rate.line(rateLine, sizeof rateLine, gotAt);
-            Serial.printf("[obd] rate %s\n", rateLine);
+            say("rate %s\n", rateLine);
         }
         if (!scanned && l == Link::Live) {         // once
             scanned = true;
             if (supportScan(bits)) plan.setSupported(bits);
         }
         if (health.lost()) {
-            Serial.println("[obd] adapter stopped answering");
+            say("adapter stopped answering");
             break;
         }
         if (l == Link::NoEngine) vTaskDelay(pdMS_TO_TICKS(100));   // no ECU: pace the battery reads
@@ -616,7 +651,7 @@ void tick(uint32_t nowMs) {
         const bool wasReady = s_ready.exchange(false);
         closeLink();
         s_conn.store(DOWN);
-        Serial.printf("[obd] %s: disconnected\n", s_name);
+        say("%s: disconnected\n", s_name);
         if (!wasReady) failedFromScan(obdpick::Failure::Setup);   // connected, never answered as an ELM327
         if (wasReady) {                            // a working adapter dropped: back at once
             waitMs = WAIT_MIN_MS;
@@ -632,7 +667,7 @@ void tick(uint32_t nowMs) {
     s_fromScan = false;                            // the remembered adapter is never skipped
     if (remembered()) {
         setLink(Link::Connecting);
-        Serial.printf("[obd] connecting to %s %s (remembered)\n", s_name, s_addr.toString().c_str());
+        say("connecting to %s %s (remembered)\n", s_name, s_addr.toString().c_str());
         up = openLink();
         if (!up) closeLink();
     }
@@ -642,7 +677,7 @@ void tick(uint32_t nowMs) {
         if (findAdapter()) {
             s_fromScan = true;
             setLink(Link::Connecting);
-            Serial.printf("[obd] connecting to %s %s\n", s_name, s_addr.toString().c_str());
+            say("connecting to %s %s\n", s_name, s_addr.toString().c_str());
             up = openLink();
             if (!up) {
                 closeLink();
@@ -656,7 +691,7 @@ void tick(uint32_t nowMs) {
     }
     setLink(Link::Off);
     nextMs = millis() + waitMs;
-    Serial.printf("[obd] no adapter: next try in %u s\n", static_cast<unsigned>(waitMs / 1000));
+    say("no adapter: next try in %u s\n", static_cast<unsigned>(waitMs / 1000));
     waitMs = waitMs * 2 > WAIT_MAX_MS ? WAIT_MAX_MS : waitMs * 2;
 }
 
@@ -672,6 +707,10 @@ void linkTask(void*) {
 
 void start() {
     s_lock = xSemaphoreCreateMutex();
+#ifndef OBD_DECK
+    s_bookLock = xSemaphoreCreateMutex();
+    if (void* m = heap_caps_malloc(sizeof(obdlog::Book), MALLOC_CAP_SPIRAM)) s_book = new (m) obdlog::Book();
+#endif
     s_view.link = Link::Off;
     s_view.stored = s_view.pending = -1;
     s_view.litresTotal = 0.0f;
@@ -683,7 +722,7 @@ void start() {
     // adapter is the only one used.
     NimBLEDevice::init("");
     NimBLEDevice::setPower(9);                     // +9 dBm: the adapter sits under the dashboard
-    Serial.printf("[obd] BLE up, %d connections allowed\n", NIMBLE_MAX_CONNECTIONS);
+    say("BLE up, %d connections allowed\n", NIMBLE_MAX_CONNECTIONS);
     // 6 KB each: the link task's connect and discovery (std::vector, std::string, the gatt log
     // lines); the ask task's replies (128-byte buffers) and the supported-PID line (static).
     xTaskCreatePinnedToCore(linkTask, "obd-link", 6144, nullptr, 1, &s_linkTask, 0);
@@ -719,6 +758,19 @@ uint32_t linkupRaw(char* out, size_t n) {
     if (n) strlcpy(out, s_linkup, n);
     xSemaphoreGive(s_lock);
     return k;
+#else
+    return 0;
+#endif
+}
+
+size_t logDump(char* out, size_t n) {
+    if (n) out[0] = '\0';
+#ifndef OBD_DECK
+    if (!s_book || !n) return 0;
+    xSemaphoreTake(s_bookLock, portMAX_DELAY);
+    const size_t len = s_book->dump(out, n);
+    xSemaphoreGive(s_bookLock);
+    return len;
 #else
     return 0;
 #endif

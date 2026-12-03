@@ -23,6 +23,10 @@
 #include "../car/camsvc.h"
 #include "../car/camsound.h"
 #include "../car/gauges.h"
+#ifdef OBD_LINK
+#include "../../obd/obdlink.h"
+#include "../../util/car/obdlog.h"
+#endif
 #include "../../util/car/camwire.h"
 #include "../../util/car/tripbook.h"
 #include "../../util/common/decklink.h"
@@ -251,6 +255,22 @@ static void handleObd() {
     s_server->send(200, "application/json", body);
 }
 
+#ifdef OBD_LINK
+// The OBD link's own log lines (obdlink::logDump, util/car/obdlog): GET /obdlog, plain text, so
+// the car can be checked over WiFi in the garage with no USB cable. Read-only: it shows what the
+// link already printed and asks the car nothing. Signed or the key, like /obd.
+static void handleObdLog() {
+    if (!reqauth::pass(*s_server, s_gate, "/obdlog", "wrong key")) return;
+    static char* buf = static_cast<char*>(mem::bigAlloc(obdlog::DUMP));   // PSRAM, once
+    if (!buf) { s_server->send(503, "text/plain", "no memory"); return; }
+    const size_t len = obdlink::logDump(buf, obdlog::DUMP);
+    s_server->sendHeader("Cache-Control", "no-store");
+    s_server->setContentLength(len);
+    s_server->send(200, "text/plain; charset=utf-8", "");
+    s_server->sendContent(buf, len);
+}
+#endif
+
 static void priceJson(float p, char* out, size_t n) {   // "6.49", or null without a price
     if (std::isfinite(p)) snprintf(out, n, "%.2f", (double)p);
     else strlcpy(out, "null", n);
@@ -430,6 +450,9 @@ void begin(bool (*hold)()) {
     s_server->on("/karaoke", HTTP_GET, handleKaraoke);
     s_server->on("/link", HTTP_GET, handleLink);
     s_server->on("/obd", HTTP_GET, handleObd);
+#ifdef OBD_LINK
+    s_server->on("/obdlog", HTTP_GET, handleObdLog);
+#endif
     s_server->on("/gauges", HTTP_GET, handleGauges);
     s_server->on("/fill", HTTP_GET, handleFill);
     s_server->on("/playlists", HTTP_GET, handlePlaylists);
