@@ -147,7 +147,8 @@ void publish(Pid p, obd::Reply r, float v, Link l) {
             // coasting counts its idle-ish fuel. A small over-count, never an under-count.
             const bool cut = fueleco::fuelCut(NAN, NAN, rpm, speed, freshNow(Pid::FuelSys), false);
             const float eth = freshNow(Pid::Ethanol);
-            s_trip.step(now, speed, air, cut, eth >= 0.0f && eth <= 100.0f ? eth : ETHANOL_DEFAULT);
+            s_trip.step(now, speed, air, cut, eth >= 0.0f && eth <= 100.0f ? eth : ETHANOL_DEFAULT,
+                        freshNow(Pid::Lambda));   // NAN until read: fueleco uses 1.0
             s_view.litresTotal = s_trip.litres();
             s_view.kmlNow = s_trip.nowKmL();
             s_view.kmTotal = s_trip.km();

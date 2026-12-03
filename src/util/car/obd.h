@@ -12,11 +12,12 @@ namespace obd {
 // (10); Ethanol: % (52); FuelSys: fuel system 1 status (03; 4 = open loop on deceleration: fuel cut);
 // CoolantX / IntakeX: the extended coolant / intake readings (67 / 68, sensor 1), all the City has.
 // TrimS / TrimL: short / long term fuel trim, % (06 / 07); ModuleV: the ECU's own supply voltage (42);
+// Lambda (44): the commanded equivalence ratio, 1.0 = stoichiometric, < 1 rich;
 // Status (01): the stored-code count, plus 1000 when the check-engine lamp (MIL) is on (milOn, codeCount);
 // over every ECU's line: the lamp ORed, the counts summed (capped at 127).
 enum class Pid : uint8_t { Rpm, Speed, Coolant, Load, Intake, Throttle, Battery, PedalD, PedalE, Fuel,
                            Map, Maf, Ethanol, FuelSys, CoolantX, IntakeX, TrimS, TrimL, ModuleV, Status,
-                           COUNT };
+                           Lambda, COUNT };
 // Ok: *value set. NoData: the car doesn't support this PID. NoEngine: the adapter is up but the
 // car doesn't answer (ignition off). Error: anything else (timeout, junk, cut-off reply).
 enum class Reply : uint8_t { Ok, NoData, NoEngine, Error };

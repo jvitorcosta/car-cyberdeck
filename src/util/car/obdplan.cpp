@@ -6,12 +6,13 @@ using obd::Pid;
 // Coolant and load are not here: each has its own, quicker turn (COOLANT_MS, LOAD_MS). The coolant is the slow reading
 // that can matter in a hurry; the load moves with every press of the pedal and sits on the Cockpit screen.
 constexpr Pid SLOW[] = {Pid::Battery, Pid::Fuel, Pid::Intake, Pid::Ethanol,
-                        Pid::FuelSys, Pid::TrimS, Pid::TrimL, Pid::ModuleV, Pid::Status};
+                        Pid::FuelSys, Pid::TrimS, Pid::TrimL, Pid::ModuleV, Pid::Status,
+                        Pid::Lambda};
 constexpr int SLOW_N = (int)(sizeof SLOW / sizeof SLOW[0]);
 // The mode 01 PID byte per Pid (0: the adapter's own reading, ATRV). Order matches obd::Pid.
 constexpr uint8_t PID_BYTE[(int)Pid::COUNT] = {0x0C, 0x0D, 0x05, 0x04, 0x0F, 0x11, 0,
                                                0x49, 0x4A, 0x2F, 0x0B, 0x10, 0x52, 0x03, 0x67, 0x68,
-                                               0x06, 0x07, 0x42, 0x01};
+                                               0x06, 0x07, 0x42, 0x01, 0x44};
 
 bool isFast(Pid p) {
     return p == Pid::Rpm || p == Pid::Speed || p == Pid::PedalD || p == Pid::PedalE || p == Pid::Throttle ||

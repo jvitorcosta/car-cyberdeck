@@ -227,6 +227,23 @@ void test_trims_and_module_volts() {
     TEST_ASSERT_EQUAL_STRING("0101\r", obd::request(Pid::Status));
 }
 
+// PID 44, commanded equivalence ratio (lambda): (256A+B) * 2 / 65536.
+void test_commanded_lambda() {
+    float v = -1.0f;
+    TEST_ASSERT_EQUAL_STRING("0144\r", obd::request(Pid::Lambda));
+    TEST_ASSERT_TRUE(obd::allowed(obd::request(Pid::Lambda)));
+    TEST_ASSERT_EQUAL(Reply::Ok, obd::parse(Pid::Lambda, "41 44 7A E1\r", &v));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.96f, v);
+    TEST_ASSERT_EQUAL(Reply::Ok, obd::parse(Pid::Lambda, "41448000", &v));   // ATS0: no spaces; 1.000
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 1.0f, v);
+    TEST_ASSERT_EQUAL(Reply::Ok, obd::parse(Pid::Lambda, "41 44 FF FF\r", &v));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.0f, v);                               // the top of the scale
+    v = -1.0f;
+    TEST_ASSERT_NOT_EQUAL(Reply::Ok, obd::parse(Pid::Lambda, "41 44 7A\r", &v));   // cut off
+    TEST_ASSERT_NOT_EQUAL(Reply::Ok, obd::parse(Pid::Lambda, "41 45 7A E1\r", &v));   // another PID
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, v);
+}
+
 void test_status_mil_and_count() {
     float v;
     TEST_ASSERT_EQUAL(Reply::Ok, obd::parse(Pid::Status, "41 01 82 07 E5 00\r", &v));
@@ -342,6 +359,7 @@ int main() {
     RUN_TEST(test_adapter_names);
     RUN_TEST(test_allowed_codes_requests_only);
     RUN_TEST(test_trims_and_module_volts);
+    RUN_TEST(test_commanded_lambda);
     RUN_TEST(test_status_mil_and_count);
     RUN_TEST(test_status_over_several_ecus);
     RUN_TEST(test_parse_stored_codes);

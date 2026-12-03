@@ -1,6 +1,7 @@
 #include <unity.h>
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 #include "../../src/util/car/fueleco.h"
 
 void setUp() {}
@@ -40,6 +41,29 @@ void test_distance_without_air_is_not_counted() {
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, t.km());
     for (uint32_t ms = 60250; ms <= 260000; ms += 250) t.step(ms, 80, 12.3f, false, 30);
     TEST_ASSERT_FLOAT_WITHIN(0.3f, 17.7f, t.avgKmL());
+}
+
+// The commanded lambda (PID 44): a rich mixture (lambda < 1) burns more fuel for the same air. Off-scale
+// readings (fuel cut's 2.0, a zero, NAN) fall back to 1.0, the stoichiometric mixture the maths assumed before.
+void test_lambda_scales_the_fuel() {
+    const float stoich = fueleco::litresPerHour(10.0f, 30.0f);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, stoich, fueleco::litresPerHour(10.0f, 30.0f, 1.0f));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, stoich / 0.9f, fueleco::litresPerHour(10.0f, 30.0f, 0.9f));
+    for (float off : {0.0f, 0.4f, 1.8f, 1.999f, NAN})
+        TEST_ASSERT_FLOAT_WITHIN(0.001f, stoich, fueleco::litresPerHour(10.0f, 30.0f, off));
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 1.0f, fueleco::lambdaOrStoich(NAN));
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.85f, fueleco::lambdaOrStoich(0.85f));
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 1.0f, fueleco::lambdaOrStoich(2.0f));
+}
+
+void test_a_rich_trip_reads_fewer_km_per_litre() {
+    fueleco::Trip stoich, rich;
+    for (uint32_t ms = 0; ms <= 200000; ms += 250) {
+        stoich.step(ms, 80, 12.3f, false, 30);
+        rich.step(ms, 80, 12.3f, false, 30, 0.9f);
+    }
+    TEST_ASSERT_FLOAT_WITHIN(0.05f, stoich.avgKmL() * 0.9f, rich.avgKmL());
+    TEST_ASSERT_FLOAT_WITHIN(0.05f, stoich.nowKmL() * 0.9f, rich.nowKmL());
 }
 
 void test_steady_cruise() {          // 12.3 g/s at 80 km/h, E30: ~17.7 km/l
@@ -120,6 +144,8 @@ int main(int, char**) {
     RUN_TEST(test_speed_density_and_maf);
     RUN_TEST(test_no_air_reading_gives_nothing);
     RUN_TEST(test_distance_without_air_is_not_counted);
+    RUN_TEST(test_lambda_scales_the_fuel);
+    RUN_TEST(test_a_rich_trip_reads_fewer_km_per_litre);
     RUN_TEST(test_steady_cruise);
     RUN_TEST(test_fuel_cut_is_free);
     RUN_TEST(test_idle_counts_fuel_not_distance);
