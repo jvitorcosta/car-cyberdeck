@@ -75,6 +75,7 @@ def _mode01(pid, s):
         0x49: lambda: _hex(0x41, 0x49, 20),
         0x4A: lambda: _hex(0x41, 0x4A, 20),
         0x52: lambda: _hex(0x41, 0x52, 77),                  # 30 % ethanol
+        0x44: lambda: _hex(0x41, 0x44, 0x7A, 0xE1),          # commanded lambda 0.96 (a little rich)
         0x67: lambda: _hex(0x41, 0x67, 0x01, int(s["coolant"]) + 40),
         # Two CAN frames, as the City answers it (9 bytes, captured 2026-12-03): 0x41 = 25 C.
         0x68: lambda: "009\r0:416803416000\r1:00000055555555",

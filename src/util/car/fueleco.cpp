@@ -31,8 +31,19 @@ float densityKgL(float ethanolPct) {
     return RHO_ETHANOL * e + RHO_GASOLINE * (1.0f - e);
 }
 
-float litresPerHour(float airGs, float ethanolPct) {
-    return airGs / afr(ethanolPct) / (densityKgL(ethanolPct) * 1000.0f) * 3600.0f;
+float lambdaOrStoich(float lambda) {
+    return lambda >= LAMBDA_MIN && lambda <= LAMBDA_MAX ? lambda : 1.0f;   // NAN fails both
+}
+
+void LambdaMean::add(float lambda) {
+    if (!(lambda >= LAMBDA_MIN && lambda <= LAMBDA_MAX)) return;
+    if (lambda > 1.0f) lambda = 1.0f;   // lean (a transient or decel): never under-count the fuel
+    mean_ = any_ ? mean_ + WEIGHT * (lambda - mean_) : lambda;
+    any_ = true;
+}
+
+float litresPerHour(float airGs, float ethanolPct, float lambda) {
+    return airGs / (afr(ethanolPct) * lambdaOrStoich(lambda)) / (densityKgL(ethanolPct) * 1000.0f) * 3600.0f;
 }
 
 bool fuelCut(float pedalPct, float throttlePct, float rpm, float speedKmh, float fuelSys, bool fuelSysFresh) {
@@ -41,7 +52,7 @@ bool fuelCut(float pedalPct, float throttlePct, float rpm, float speedKmh, float
     return !fuelSysFresh || std::isnan(fuelSys) || ((int)fuelSys & 4) != 0;
 }
 
-void Trip::step(uint32_t nowMs, float speedKmh, float air, bool fuelCut, float ethanolPct) {
+void Trip::step(uint32_t nowMs, float speedKmh, float air, bool fuelCut, float ethanolPct, float lambda) {
     if (!started_) {
         started_ = true;
         lastMs_ = nowMs;
@@ -62,7 +73,7 @@ void Trip::step(uint32_t nowMs, float speedKmh, float air, bool fuelCut, float e
         now_ = NAN;
         return;
     }
-    const float lph = litresPerHour(air, ethanolPct);
+    const float lph = litresPerHour(air, ethanolPct, lambda);
     litres_ += lph * dtH;
     if (std::isnan(speedKmh) || speedKmh < MIN_KMH || !(lph > 0.0f)) {
         now_ = NAN;

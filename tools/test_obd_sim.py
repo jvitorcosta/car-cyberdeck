@@ -59,6 +59,7 @@ def test_values():
     assert answer("0142", {}) == "41 42 36 B0"
     assert answer("0107", {"ltft": 10}) == "41 07 8D"
     assert answer("0152", {}) == "41 52 4D"
+    assert answer("0144", {}) == "41 44 7A E1"                # commanded lambda 0.96
 
 
 def test_status_byte():

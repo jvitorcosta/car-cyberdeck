@@ -47,7 +47,8 @@ Plan for **4-8 requests per second** on the Vgate over BLE until measured. A clo
 - **Coolant** (67 on the City) has its own turn every `COOLANT_MS` = 6 s, drawn stale after 20 s.
 - **Load** (04) has its own turn every `LOAD_MS` = 3 s, drawn stale after 9 s: it moves with the pedal and is on the Cockpit.
 - **Slow set**: one slow value every `SLOW_MS` = 2 s (battery, fuel, intake 68, ethanol, fuel system,
-  trims, module voltage, status). 9 slots → each ≈ every 18 s.
+  trims, module voltage, status, commanded lambda 44). 10 slots → each ≈ every 20 s; the trip
+  uses a running mean of lambda (`fueleco::LambdaMean`), so one reading mid-pull barely moves it.
 - Battery (`ATRV`) also every 4 s with the engine running; 9 in 10 requests while cranking.
 - Codes (03 + 07): once after the first live reply, then every 5 min.
 - Unsupported PIDs (from the 0100.. scan) are never asked; a `NO DATA` backs off 30 s.

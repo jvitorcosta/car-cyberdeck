@@ -63,6 +63,7 @@ obdble::Inbox s_inbox;                             // replies, filled by notific
 portMUX_TYPE s_inboxMux = portMUX_INITIALIZER_UNLOCKED;
 bool s_late = false;                               // the last ask timed out: its reply may still come
 fueleco::Trip s_trip;                              // the whole power-on (one drive), ask task only
+fueleco::LambdaMean s_lambda;                      // PID 44's running mean for s_trip, ask task only
 
 // s_sayLock guards say()'s one line buffer (static: no ~400 B frame on the 6 KB link and ask
 // stacks) and, on the black deck, the book. Its own mutex, so a slow page never holds s_lock.
@@ -139,6 +140,7 @@ void publish(Pid p, obd::Reply r, float v, Link l) {
         s_view.have[(int)p] = true;
         s_view.atMs[(int)p] = now;
         if (p == Pid::Status) s_view.mil = obd::milOn(v);
+        if (p == Pid::Lambda) s_lambda.add(v);
         if (p == Pid::Maf || p == Pid::Map) {      // one trip step per air reading, fresh values only
             const float rpm = freshNow(Pid::Rpm), speed = freshNow(Pid::Speed);
             const float air = fueleco::airGs(p == Pid::Maf ? v : NAN, freshNow(Pid::Map), rpm,
@@ -147,7 +149,8 @@ void publish(Pid p, obd::Reply r, float v, Link l) {
             // coasting counts its idle-ish fuel. A small over-count, never an under-count.
             const bool cut = fueleco::fuelCut(NAN, NAN, rpm, speed, freshNow(Pid::FuelSys), false);
             const float eth = freshNow(Pid::Ethanol);
-            s_trip.step(now, speed, air, cut, eth >= 0.0f && eth <= 100.0f ? eth : ETHANOL_DEFAULT);
+            s_trip.step(now, speed, air, cut, eth >= 0.0f && eth <= 100.0f ? eth : ETHANOL_DEFAULT,
+                        s_lambda.value());   // 1.0 until PID 44 is read
             s_view.litresTotal = s_trip.litres();
             s_view.kmlNow = s_trip.nowKmL();
             s_view.kmTotal = s_trip.km();
