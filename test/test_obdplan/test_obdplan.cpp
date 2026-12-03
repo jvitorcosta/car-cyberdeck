@@ -402,6 +402,8 @@ void test_slow_set_includes_trims_and_status() {
     TEST_ASSERT_TRUE(seen[(int)Pid::TrimL]);
     TEST_ASSERT_TRUE(seen[(int)Pid::ModuleV]);
     TEST_ASSERT_TRUE(seen[(int)Pid::Status]);
+    TEST_ASSERT_TRUE(seen[(int)Pid::Lambda]);           // PID 44, for the km/l maths
+    TEST_ASSERT_EQUAL_UINT32(obdplan::STALE_SLOW_MS, obdplan::staleAfterMs(Pid::Lambda));
 }
 
 int main() {

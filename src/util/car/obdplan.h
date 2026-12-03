@@ -19,7 +19,7 @@ enum class Link : uint8_t { Off, Connecting, NoEngine, Live };
 // The request order. Fast, repeating: RPM, speed, then one of pedal (D, else E), throttle, air
 // (MAF, else MAP) in turn, the air twice a round (pedal, air, throttle, air: the trip's fuel needs it); the coolant every
 // COOLANT_MS, the load every LOAD_MS; one slow value (battery, fuel, intake, ethanol, fuel
-// system, short and long fuel trim, module voltage, code count / lamp status) every SLOW_MS. What the car's scan says it lacks is never asked (the adapter's battery
+// system, short and long fuel trim, module voltage, code count / lamp status, commanded lambda) every SLOW_MS. What the car's scan says it lacks is never asked (the adapter's battery
 // always is); before setSupported() everything counts as supported.
 class Plan {
 public:
