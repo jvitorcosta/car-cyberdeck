@@ -80,6 +80,34 @@ void test_parse_the_citys_reply_without_spaces() {
     TEST_ASSERT_FALSE(fuel22::parse("039\n0:6270298FFC00\n1:0000000200000\n2:086708C0085B08\n", &l));   // odd digits
 }
 
+// A garbled or missing middle frame must not slide a later frame's bytes into the litre slot (rule 6).
+// Slid by a frame, body bytes 12-13 come from frame 3: here 08 34 = 21.00 L, a plausible lie.
+void test_a_broken_middle_frame_is_never_a_level() {
+    float l = 7.0f;
+    TEST_ASSERT_FALSE(fuel22::parse("039\n0:6270298FFC00\n1:000000020G0000\n2:086708C0085B08\n"
+                                    "3:64000834000000\n", &l));                       // a non-hex character
+    TEST_ASSERT_FALSE(fuel22::parse("039\n0:6270298FFC00\n2:086708C0085B08\n3:64000834000000\n", &l));   // frame 1 lost
+    TEST_ASSERT_FALSE(fuel22::parse("039\n0:6270298FFC00\n1:000000 02000000\n2:086708C0085B08\n"
+                                    "3:64000834000000\n", &l));                       // a stray space
+    TEST_ASSERT_FALSE(fuel22::parse("039\n0:6270298FFC00\n1:000000020000\n2:086708C0085B08\n"
+                                    "3:64000834000000\n", &l));                       // a short middle frame
+    TEST_ASSERT_FALSE(fuel22::parse("01B\n0: 62 70 29 11 11 11\n1: 11 11 1 11 11 11 11\n2: 11 11 08 08 34 11\n",
+                                    &l));                                             // spaced: a one-digit token
+    TEST_ASSERT_EQUAL_FLOAT(7.0f, l);
+}
+
+void test_bare_replies_that_are_not_a_level() {
+    float l = 7.0f;
+    TEST_ASSERT_FALSE(fuel22::parse("7F2231", &l));
+    TEST_ASSERT_FALSE(fuel22::parse("SEARCHING...\nNO DATA", &l));
+    TEST_ASSERT_FALSE(fuel22::parse("6270298FFC0000000002000000086708C0X85B08", &l));
+    TEST_ASSERT_EQUAL_FLOAT(7.0f, l);
+    // the echo and SEARCHING... in front of the City's bare reply do not matter
+    TEST_ASSERT_TRUE(fuel22::parse("227029\nSEARCHING...\n039\n0:6270298FFC00\n1:00000002000000\n2:086708C0085B08\n"
+                                   "3:64003200000000\n", &l));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 22.40f, l);
+}
+
 void test_parse_ignores_what_ask_adds() {
     // ask() hands back '\n' lines; the adapter may say SEARCHING... first, and two ECUs may answer
     const char* searching = "SEARCHING...\n013\n0: 62 70 29 11 11 11\n1: 11 11 11 11 11 11 11\n2: 11 11 08 34 11 11\n";
@@ -176,6 +204,8 @@ int main() {
     RUN_TEST(test_parse_a_single_frame_style_reply);
     RUN_TEST(test_parse_a_multi_frame_reply);
     RUN_TEST(test_parse_the_citys_reply_without_spaces);
+    RUN_TEST(test_a_broken_middle_frame_is_never_a_level);
+    RUN_TEST(test_bare_replies_that_are_not_a_level);
     RUN_TEST(test_parse_ignores_what_ask_adds);
     RUN_TEST(test_parse_refuses_what_is_not_a_level);
     RUN_TEST(test_a_level_is_fresh_for_five_minutes);

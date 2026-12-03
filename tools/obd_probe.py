@@ -76,6 +76,8 @@ def reply_bytes(raw):
         line = re.sub(r"^\s*[0-9A-Fa-f]{1,2}:\s*", "", line).strip()
         if not line or re.fullmatch(r"[0-9A-Fa-f]{3}", line):
             continue
+        if re.fullmatch(r"[0-9A-Fa-f]+", line) and len(line) % 2:
+            return []                                    # an odd digit: a cut or garbled frame, like the firmware
         if re.fullmatch(r"(?:[0-9A-Fa-f]{2})+", line):   # ATS0: "6270298FFC00", no spaces
             out.extend(int(line[i:i + 2], 16) for i in range(0, len(line), 2))
             continue

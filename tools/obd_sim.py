@@ -112,9 +112,8 @@ def answer(cmd, state):
             return None
         raw = int(float(s.get("fuel", 21.0)) * 100)
         data = [0x62, 0x70, 0x29] + [0x11] * 12 + [raw >> 8, raw & 0xFF, 0x11, 0x11]
-        hexed = ["%02X" % b for b in data]
-        return "\r".join(["%03X" % len(data), "0: " + " ".join(hexed[:6]), "1: " + " ".join(hexed[6:13]),
-                          "2: " + " ".join(hexed[13:])])
+        hexed = "".join("%02X" % b for b in data)   # ATS0, as the City prints it: "0:627029...", no spaces
+        return "\r".join(["%03X" % len(data), "0:" + hexed[:12], "1:" + hexed[12:26], "2:" + hexed[26:]])
     return "?"
 
 

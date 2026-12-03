@@ -94,6 +94,7 @@ def test_decode_fuel_the_citys_reply_without_spaces():
     # The City, 2026-12-03 (Vgate, ATS0): the dash showed 5 of 10 segments; 08 C0 = 22.40 L of 44.
     raw = "039\r0:6270298FFC00\r1:00000002000000\r2:086708C0085B08\r3:64003200000000\r"
     assert decode_fuel(raw)["after_header"] == 22.40
+    assert decode_fuel(raw.replace("1:00000002000000", "1:0000000200000")) == {}   # an odd digit: no bytes at all
 
 
 def test_decode_fuel_short_or_missing():

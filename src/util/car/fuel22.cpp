@@ -10,9 +10,13 @@ int hexVal(char c) { return c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10; }
 
 // The reply's hex bytes into out (at most n): per line, an "N:" multi-frame prefix is dropped and a line
 // that is only a 3-digit length is skipped. A line of bare hex (ATS0, the deck's setup) is read in pairs,
-// -1 for an odd digit; a spaced line keeps only its two-digit hex tokens.
+// -1 for an odd digit; a spaced line keeps only its two-digit hex tokens. Frames are checked, -1 otherwise
+// (a lost or garbled frame would slide a later frame's bytes into the litre slot): the "N:" numbers run
+// 0, 1, 2 .. (mod 16), each frame before the last carries exactly 6 (frame 0) or 7 bytes, and a frame line
+// holds nothing but hex.
 int bytesOf(const char* raw, uint8_t* out, int n) {
     int count = 0;
+    int next = -1, frameAt = 0, frameNeed = 0;   // the frame expected next (-1: none open), its start and size
     const char* p = raw;
     while (*p && count < n) {
         const char* eol = std::strchr(p, '\n');
@@ -22,8 +26,19 @@ int bytesOf(const char* raw, uint8_t* out, int n) {
         // "0: " / "1: " ...: one or two hex digits and a colon
         const char* t = s;
         while (t < end && isHex(*t)) ++t;
-        if (t < end && *t == ':' && t - s >= 1 && t - s <= 2) s = t + 1;
-        else {
+        bool frame = false;
+        if (t < end && *t == ':' && t - s >= 1 && t - s <= 2) {
+            const int idx = t - s == 1 ? hexVal(s[0]) : hexVal(s[0]) * 16 + hexVal(s[1]);
+            if (idx != 0) {
+                if (next < 0 || idx != next % 16) return -1;       // a frame lost or out of order
+                if (count - frameAt != frameNeed) return -1;       // the one before it came short
+            }
+            next = idx + 1;
+            frameAt = count;
+            frameNeed = idx == 0 ? 6 : 7;
+            frame = true;
+            s = t + 1;
+        } else {
             int digits = 0;
             const char* u = s;
             while (u < end && isHex(*u)) { ++digits; ++u; }
@@ -50,6 +65,7 @@ int bytesOf(const char* raw, uint8_t* out, int n) {
             while (s < end && *s != ' ' && *s != '\r') ++s;
             if (s - tok == 2 && isHex(tok[0]) && isHex(tok[1]))
                 out[count++] = static_cast<uint8_t>(hexVal(tok[0]) * 16 + hexVal(tok[1]));
+            else if (frame && s > tok) return -1;   // a frame line with junk in it
         }
         p = eol ? eol + 1 : end;
     }
