@@ -532,7 +532,7 @@ bool readFuelLevel(fuel22::Plan& plan) {
     kept = true;
     if (ask(fuel22::SET_METER, ack, sizeof ack, ASK_MS) && strstr(ack, "OK")) {
         const bool got = ask(fuel22::ASK, raw, sizeof raw, 3000);   // ISO-TP: several frames
-        logRaw(fuel22::ASK, got ? raw : "(timeout)", 200, to);   // the whole reply: the byte offset is unverified
+        logRaw(fuel22::ASK, got ? raw : "(timeout)", 200, to);   // the whole reply: the offset matches one capture
         ok = got && fuel22::parse(raw, &litres);
     } else {
         logRaw(fuel22::SET_METER, ack[0] ? ack : "(no answer)");

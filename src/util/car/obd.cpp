@@ -159,6 +159,15 @@ Reply parse(Pid p, const char* raw, float* value) {
         *value = v;
         return Reply::Ok;
     }
+    // A reply longer than one CAN frame (the City's 0168 is 9 bytes) comes as "0:" / "1:" lines.
+    // Every value here is 1-2 bytes, inside frame 0's 6: read each ECU's "0:" line on its own,
+    // never joined to the next (a cut frame 0 must stay NAN, not take frame 1's bytes).
+    if (anyLine(raw, [&](const char* line, size_t len) {
+            return len > 2 && line[0] == '0' && line[1] == ':' && fromLine(line + 2, len - 2, p, &v);
+        })) {
+        *value = v;
+        return Reply::Ok;
+    }
     return Reply::Error;
 }
 
