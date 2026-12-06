@@ -48,6 +48,19 @@ hundred bytes. Windows over 12 KB would need a per-window ACK; not needed here.
   border and diagonal (pixel commands); `bars` uploads the colour test PNG (needs Pillow).
 - To leave DIY mode: `off`, then `on`, or cut the panel's power.
 
+## Now playing on the matrix (PC side, first app)
+
+`python tools/ledmatrix_nowplaying.py --config <path to src/config.h>` shows the Spotify track on the panel: the 20x20 cover
+on the left, a scrolling "title - artist" line (Tahoma 11 px, so the Portuguese accents work) and a 3 px progress bar on
+the bottom rows whose leading pixel brightens gradually. It polls Spotify every 2 s with the deck's own credentials from
+`config.h` (read-only scope, nothing printed or stored), sends a PNG twice a second, reconnects if the panel drops the
+link and logs "bar drift" when the bar is off by more than 1.5 s. `--preview out.png` renders without Bluetooth.
+
+The colours come from `tools/ledmatrix_songcolour.py`, a port of the deck's music mode (`src/util/black/songmood.cpp`):
+the owner's picks (read live from `songpicks.inc`), a colour word in the title, one in the album, then the cover's dominant
+colour; none of those: red. The artist and the bar use the swatch, the title the same colour lightened. Not ported: the
+playlist's tags and mood and the genre badge, which the PC does not see, so a song the deck colours by those can differ.
+
 ## Proposal for the car deck
 
 1. Use the black deck (ESP32-S3) as a BLE client of `fa02`. It renders a 64x20 RGB frame (a bar for RPM or fuel, a pulse, a
