@@ -32,24 +32,26 @@ Not used: image/GIF upload (`0x0002`/`0x0003`, with a CRC32 header), program mod
   family; they were wrong. `tools/ledmatrix_send.py` is removed.
 - Those frames were also written once to `ae01` (JieLi service). No effect was seen.
 
-## Open: colours
+## Colours: use PNG upload
 
-White is reliable. Other colours are not: bytes `ff 00 00`, `00 ff 00` and `00 00 ff` in an 8x8 block showed blue, pink
-and cyan, and a black block (`00 00 00`) then showed blue again. So the per-pixel colour is not a plain RGB triple, or a
-state is kept between writes. Next: try image upload (PNG, command `0x0002`) for colour, and test one pixel with alpha 0 or a
-power cycle between colours to see whether a stale state is the cause.
+Per-pixel colour does not work: bytes `ff 00 00`, `00 ff 00`, `00 00 ff` in an 8x8 block showed blue, pink and cyan, and a
+black block showed blue again. White pixels are fine. **A PNG upload gives the right colours**: a 64x20 image with red, green,
+blue and white bars showed exactly those colours (confirmed by eye). Frame, as in pypixelcolor's `send_image`:
+`[len(2) = 2 + body] [02 00] [00] [png size(4 LE)] [crc32 of png(4 LE)] [00] [slot] [png bytes]`, written to `fa02` in 244-byte
+chunks; the panel answers `05 00 02 00 03` on `fa03`. slot 0 = show without saving to a memory slot. A 64x20 PNG is a few
+hundred bytes. Windows over 12 KB would need a per-window ACK; not needed here.
 
 ## Tools
 
 - `tools/ledmatrix_scan.py`: 10 s BLE scan (needs `pip install bleak`). `tools/ledmatrix_gatt.py`: lists services, writes nothing.
-- `tools/ledmatrix_ipixel.py info|on|off|brightness N|pixel|pattern [--send]`: dry run unless `--send`. `pattern` is a white
-  border and a white diagonal.
+- `tools/ledmatrix_ipixel.py info|on|off|brightness N|pixel|pattern|bars [--send]`: dry run unless `--send`. `pattern` is a white
+  border and diagonal (pixel commands); `bars` uploads the colour test PNG (needs Pillow).
 - To leave DIY mode: `off`, then `on`, or cut the panel's power.
 
 ## Proposal for the car deck
 
-1. Use the black deck (ESP32-S3) as a BLE client of `fa02`: connect, send DIY mode, then white-line patterns (a pulse, a
-   bar for RPM or fuel) built from pixel frames. About 10 bytes per pixel and 1280 pixels at most: draw lines or short bars,
-   not full frames, and write with response off in chunks of 20 bytes.
+1. Use the black deck (ESP32-S3) as a BLE client of `fa02`. It renders a 64x20 RGB frame (a bar for RPM or fuel, a pulse, a
+   warning icon), encodes it as PNG (a flat-colour image is a few hundred bytes) and uploads it with the frame above, a few
+   times per second at most. Needs a PNG encoder on the deck; if that is too heavy, send only pre-made PNGs from flash.
 2. Reuse the car-leds BLE code path from the yellow deck (ELK/MELK) as the pattern for connect and reconnect.
-3. Only then solve colour (PNG upload), so the gauges can use green, amber and red.
+3. Gauges can use green, amber and red from the first version.
