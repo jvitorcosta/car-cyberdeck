@@ -32,3 +32,22 @@ source. The pixel upload command is not documented anywhere I found.
    then read the writes to `fa02`/`ae01` in Wireshark. This is passive and safe.
 2. Replay the first captured frame from the PC with bleak, then a pattern.
 3. Then drive it from the black deck (ESP32-S3, BLE client) as another status display, like the LED panel in `car-leds-ble`.
+
+## Update: protocol found (same day)
+
+The panel speaks the CoolLED1248 family protocol. Source: the LED FaceShields teardown README (git.team23.org/CrimsonClyde/led-faceshields),
+which decompiled the Android app. The app is `com.jtkj.led1248`, "CoolLED1248"; no APK was needed.
+
+- Frame: `01` + 2-byte length + cmd + data + `03`; bytes 01/02/03 inside are escaped as `02 (b+4)`.
+- cmd: 05 icon, 06 mode, 07 speed, 08 brightness, 09 power (data 01 on, 00 off), 03 draw, 04 animation, 0a begin transfer.
+- Draw/animation upload: header with the panel's matrix id and size, then 1 bit per colour, three blocks (R, G, B), 2 bytes per
+  column (0x8000 is the top pixel), split in blocks with an XOR checksum. The README itself calls the header unclear. The matrix
+  id comes in a boot message from the panel (power-cycle it with a notify subscription on `fa03` to read it).
+- The README's panels use a different BLE module; our UUIDs (FA00/fa02) are assumed to carry the same serial stream. The power
+  frame was written to `fa02` and the panel answered nothing on `fa03`/`ae02`, so whether it works is only visible by eye.
+
+`tools/ledmatrix_send.py` builds on/off/brightness frames (dry run unless `--send`). Pixel upload is not implemented: matrix id and
+size are unknown and the format is only partly documented.
+
+Next: João watches the panel while `python tools/ledmatrix_send.py brightness 20 --send`, then `... brightness 255 --send`;
+then power-cycle the panel while listening on `fa03` to capture the matrix id.
